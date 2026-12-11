@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/og.tsx",
+      "destination": "/api/og"
+    }
+  ]
+}
