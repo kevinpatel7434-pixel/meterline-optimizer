@@ -1,34 +1,16 @@
-export type TokenPricing = {
-  inputPerMillion: number
-  outputPerMillion: number
-}
-
-type PricingOption = {
-  requestSharePct: number
-  pricing: TokenPricing
-}
+import type { PublishedModelPricing, TokenRates } from './pricing-catalog'
 
 export type CostEngineInput = {
   requestsPerMonth: number
   avgInputTokens: number
   avgOutputTokens: number
-  currentPricing: TokenPricing
-  downgrade?: PricingOption
-  caching?: {
-    requestSharePct: number
-    cachedInputPct: number
-    cachedInputPricePerMillion: number
-  }
-  batch?: PricingOption
-  smartRouting?: {
-    requestSharePct: number
-    fallbackSharePct: number
-    fallbackPricing: TokenPricing
-  }
+  cachedPrefixPercent: number
+  batchEligiblePercent: number
 }
 
 export type CostBreakdown = {
   currentMonthlySpend: number
+  recommendedModelMonthlySpend: number
   modelDowngradeSavings: number
   promptCachingSavings: number
   batchSavings: number
@@ -36,10 +18,18 @@ export type CostBreakdown = {
   meterlineDiscountSavings: number
   optimizedMonthlySpend: number
   totalMonthlySavings: number
+  routingSharePercent: number
 }
 
 const METERLINE_DISCOUNT_PCT = 20
+const ROUTING_SHARE_PCT = 30
 const ONE_MILLION = 1_000_000
+const MINUTES_PER_MONTH = 30 * 24 * 60
+
+type SpendOptions = {
+  useCache: boolean
+  batchEligiblePercent: number
+}
 
 function assertPercentage(name: string, value: number) {
   if (!Number.isFinite(value) || value < 0 || value > 100) {
@@ -53,119 +43,225 @@ function assertNonNegative(name: string, value: number) {
   }
 }
 
-function assertPricing(name: string, pricing: TokenPricing) {
-  assertNonNegative(`${name}.inputPerMillion`, pricing.inputPerMillion)
-  assertNonNegative(`${name}.outputPerMillion`, pricing.outputPerMillion)
+function assertRates(name: string, rates: TokenRates) {
+  assertNonNegative(`${name}.inputPerMillion`, rates.inputPerMillion)
+  assertNonNegative(`${name}.outputPerMillion`, rates.outputPerMillion)
 }
 
-function monthlyCost(
-  requestsPerMonth: number,
-  avgInputTokens: number,
-  avgOutputTokens: number,
-  pricing: TokenPricing,
+function expectedCacheWrites(requests: number, ttlMinutes: number) {
+  const cacheWindows = MINUTES_PER_MONTH / ttlMinutes
+  return cacheWindows * (1 - Math.exp(-requests / cacheWindows))
+}
+
+function calculateCacheablePrefixCost(
+  requests: number,
+  prefixTokensPerRequest: number,
+  cache: NonNullable<PublishedModelPricing['cache']>,
+  readInputPerMillion = cache.readInputPerMillion,
+  writeInputPerMillion = cache.writeInputPerMillion,
 ) {
+  if (prefixTokensPerRequest < cache.minimumPrefixTokens) return null
+
+  const writes = expectedCacheWrites(requests, cache.ttlMinutes)
+  const hits = Math.max(0, requests - writes)
   return (
-    (requestsPerMonth * avgInputTokens * pricing.inputPerMillion) / ONE_MILLION +
-    (requestsPerMonth * avgOutputTokens * pricing.outputPerMillion) / ONE_MILLION
+    (writes * prefixTokensPerRequest * writeInputPerMillion +
+      hits * prefixTokensPerRequest * readInputPerMillion) /
+    ONE_MILLION
   )
 }
 
-export function calculateCurrentMonthlySpend(input: CostEngineInput): number {
+function cohortSpend(
+  input: CostEngineInput,
+  model: PublishedModelPricing,
+  requests: number,
+  rates: TokenRates,
+  useCache: boolean,
+  batchCacheRates?: {
+    readInputPerMillion: number
+    writeInputPerMillion: number
+  },
+) {
+  if (requests === 0) return 0
+
+  const prefixTokensPerRequest =
+    input.avgInputTokens * (input.cachedPrefixPercent / 100)
+  const regularInputTokensPerRequest = input.avgInputTokens - prefixTokensPerRequest
+  let prefixSpend =
+    (requests * prefixTokensPerRequest * rates.inputPerMillion) / ONE_MILLION
+
+  if (useCache && model.cache) {
+    const cacheSpend = calculateCacheablePrefixCost(
+      requests,
+      prefixTokensPerRequest,
+      model.cache,
+      batchCacheRates?.readInputPerMillion,
+      batchCacheRates?.writeInputPerMillion,
+    )
+    if (cacheSpend !== null) prefixSpend = cacheSpend
+  }
+
+  const remainingInputSpend =
+    (requests * regularInputTokensPerRequest * rates.inputPerMillion) / ONE_MILLION
+  const outputSpend =
+    (requests * input.avgOutputTokens * rates.outputPerMillion) / ONE_MILLION
+
+  return prefixSpend + remainingInputSpend + outputSpend
+}
+
+export function calculateMonthlyModelSpend(
+  input: CostEngineInput,
+  model: PublishedModelPricing,
+  options: SpendOptions = { useCache: false, batchEligiblePercent: 0 },
+) {
   assertNonNegative('requestsPerMonth', input.requestsPerMonth)
   assertNonNegative('avgInputTokens', input.avgInputTokens)
   assertNonNegative('avgOutputTokens', input.avgOutputTokens)
-  assertPricing('currentPricing', input.currentPricing)
+  assertPercentage('cachedPrefixPercent', input.cachedPrefixPercent)
+  assertPercentage('batchEligiblePercent', options.batchEligiblePercent)
+  assertRates('model.pricing', model.pricing)
+  if (model.cache) {
+    assertNonNegative('model.cache.readInputPerMillion', model.cache.readInputPerMillion)
+    assertNonNegative('model.cache.writeInputPerMillion', model.cache.writeInputPerMillion)
+    if (model.cache.ttlMinutes <= 0) throw new RangeError('model.cache.ttlMinutes must be positive.')
+  }
+  if (model.batch) assertRates('model.batch.pricing', model.batch.pricing)
 
-  return monthlyCost(
-    input.requestsPerMonth,
-    input.avgInputTokens,
-    input.avgOutputTokens,
-    input.currentPricing,
+  const batchShare = options.batchEligiblePercent / 100
+  const batchRequests = input.requestsPerMonth * batchShare
+  const standardRequests = input.requestsPerMonth - batchRequests
+  const standardWithoutCache = cohortSpend(
+    input,
+    model,
+    standardRequests,
+    model.pricing,
+    false,
   )
+  const standardWithCache = cohortSpend(
+    input,
+    model,
+    standardRequests,
+    model.pricing,
+    options.useCache,
+  )
+  const standardSpend = Math.min(standardWithoutCache, standardWithCache)
+
+  if (!model.batch) {
+    const regularSpend = cohortSpend(
+      input,
+      model,
+      input.requestsPerMonth,
+      model.pricing,
+      false,
+    )
+    const cachedSpend = cohortSpend(
+      input,
+      model,
+      input.requestsPerMonth,
+      model.pricing,
+      options.useCache,
+    )
+    return Math.min(regularSpend, cachedSpend)
+  }
+  if (batchRequests === 0) return standardSpend
+
+  const batchOnlySpend = cohortSpend(input, model, batchRequests, model.batch.pricing, false)
+  let batchSpend = batchOnlySpend
+
+  if (options.useCache && model.cache && model.batch.stacksWithCaching) {
+    const batchCacheRates =
+      model.batch.cachedInputPerMillion === undefined
+        ? undefined
+        : {
+            readInputPerMillion: model.batch.cachedInputPerMillion,
+            writeInputPerMillion:
+              model.batch.cacheWriteInputPerMillion ?? model.batch.pricing.inputPerMillion,
+          }
+    const stackedSpend = cohortSpend(
+      input,
+      model,
+      batchRequests,
+      model.batch.pricing,
+      true,
+      batchCacheRates,
+    )
+    batchSpend = Math.min(batchOnlySpend, stackedSpend)
+  } else if (options.useCache && model.cache) {
+    const cacheOnlySpend = cohortSpend(
+      input,
+      model,
+      batchRequests,
+      model.pricing,
+      true,
+    )
+    batchSpend = Math.min(batchOnlySpend, cacheOnlySpend)
+  }
+
+  return standardSpend + batchSpend
 }
 
-export function calculateCostBreakdown(input: CostEngineInput): CostBreakdown {
-  const currentMonthlySpend = calculateCurrentMonthlySpend(input)
-  const downgradeShare = input.downgrade?.requestSharePct ?? 0
-  const cachingShare = input.caching?.requestSharePct ?? 0
-  const batchShare = input.batch?.requestSharePct ?? 0
-  const routingShare = input.smartRouting?.requestSharePct ?? 0
+export function calculateCostBreakdown(
+  input: CostEngineInput,
+  currentModel: PublishedModelPricing,
+  recommendedModel: PublishedModelPricing,
+  routingModel?: PublishedModelPricing,
+): CostBreakdown {
+  const currentMonthlySpend = calculateMonthlyModelSpend(input, currentModel)
+  const recommendedModelMonthlySpend = calculateMonthlyModelSpend(input, recommendedModel)
+  const cachedSpendCandidate = calculateMonthlyModelSpend(input, recommendedModel, {
+    useCache: true,
+    batchEligiblePercent: 0,
+  })
+  const cachedSpend = Math.min(recommendedModelMonthlySpend, cachedSpendCandidate)
+  const afterBatchCandidate = calculateMonthlyModelSpend(input, recommendedModel, {
+    useCache: true,
+    batchEligiblePercent: input.batchEligiblePercent,
+  })
+  const afterBatchSpend = Math.min(cachedSpend, afterBatchCandidate)
 
-  assertPercentage('downgrade.requestSharePct', downgradeShare)
-  assertPercentage('caching.requestSharePct', cachingShare)
-  assertPercentage('caching.cachedInputPct', input.caching?.cachedInputPct ?? 0)
-  assertPercentage('batch.requestSharePct', batchShare)
-  assertPercentage('smartRouting.requestSharePct', routingShare)
-  assertPercentage('smartRouting.fallbackSharePct', input.smartRouting?.fallbackSharePct ?? 0)
+  let smartRoutingSavings = 0
+  let routingSharePercent = 0
+  let spendBeforeDiscount = afterBatchSpend
 
-  const allocatedShare = downgradeShare + cachingShare + batchShare + routingShare
-  if (allocatedShare > 100) {
-    throw new RangeError('Optimization request shares must not exceed 100% in total.')
+  if (routingModel && routingModel.id !== recommendedModel.id) {
+    const primaryRequests = input.requestsPerMonth * (1 - ROUTING_SHARE_PCT / 100)
+    const routedRequests = input.requestsPerMonth * (ROUTING_SHARE_PCT / 100)
+    const primaryShareInput = { ...input, requestsPerMonth: primaryRequests }
+    const routedShareInput = { ...input, requestsPerMonth: routedRequests }
+    const routedSpend =
+      calculateMonthlyModelSpend(primaryShareInput, recommendedModel, {
+        useCache: true,
+        batchEligiblePercent: input.batchEligiblePercent,
+      }) +
+      calculateMonthlyModelSpend(routedShareInput, routingModel, {
+        useCache: true,
+        batchEligiblePercent: input.batchEligiblePercent,
+      })
+
+    if (routedSpend < afterBatchSpend) {
+      smartRoutingSavings = afterBatchSpend - routedSpend
+      spendBeforeDiscount = routedSpend
+      routingSharePercent = ROUTING_SHARE_PCT
+    }
   }
 
-  if (input.downgrade) assertPricing('downgrade.pricing', input.downgrade.pricing)
-  if (input.batch) assertPricing('batch.pricing', input.batch.pricing)
-  if (input.caching) {
-    assertNonNegative('caching.cachedInputPricePerMillion', input.caching.cachedInputPricePerMillion)
-  }
-  if (input.smartRouting) assertPricing('smartRouting.fallbackPricing', input.smartRouting.fallbackPricing)
-
-  const downgradeSavings = input.downgrade
-    ? (currentMonthlySpend * downgradeShare) / 100 -
-      monthlyCost(
-        (input.requestsPerMonth * downgradeShare) / 100,
-        input.avgInputTokens,
-        input.avgOutputTokens,
-        input.downgrade.pricing,
-      )
-    : 0
-
-  const promptCachingSavings = input.caching
-    ? ((input.requestsPerMonth * cachingShare) / 100 *
-        input.avgInputTokens *
-        (input.currentPricing.inputPerMillion - input.caching.cachedInputPricePerMillion) *
-        (input.caching.cachedInputPct / 100)) /
-      ONE_MILLION
-    : 0
-
-  const batchSavings = input.batch
-    ? (currentMonthlySpend * batchShare) / 100 -
-      monthlyCost(
-        (input.requestsPerMonth * batchShare) / 100,
-        input.avgInputTokens,
-        input.avgOutputTokens,
-        input.batch.pricing,
-      )
-    : 0
-
-  const smartRoutingSavings = input.smartRouting
-    ? (currentMonthlySpend *
-        routingShare *
-        input.smartRouting.fallbackSharePct) /
-        10_000 -
-      monthlyCost(
-        (input.requestsPerMonth * routingShare * input.smartRouting.fallbackSharePct) / 10_000,
-        input.avgInputTokens,
-        input.avgOutputTokens,
-        input.smartRouting.fallbackPricing,
-      )
-    : 0
-
-  const totalPreDiscountSavings =
-    downgradeSavings + promptCachingSavings + batchSavings + smartRoutingSavings
-  const preDiscountSpend = currentMonthlySpend - totalPreDiscountSavings
-  const meterlineDiscountSavings = preDiscountSpend * (METERLINE_DISCOUNT_PCT / 100)
-  const optimizedMonthlySpend = preDiscountSpend - meterlineDiscountSavings
+  const modelDowngradeSavings = currentMonthlySpend - recommendedModelMonthlySpend
+  const promptCachingSavings = recommendedModelMonthlySpend - cachedSpend
+  const batchSavings = cachedSpend - afterBatchSpend
+  const meterlineDiscountSavings = spendBeforeDiscount * (METERLINE_DISCOUNT_PCT / 100)
+  const optimizedMonthlySpend = spendBeforeDiscount - meterlineDiscountSavings
   const totalMonthlySavings = currentMonthlySpend - optimizedMonthlySpend
 
   return {
     currentMonthlySpend,
-    modelDowngradeSavings: downgradeSavings,
+    recommendedModelMonthlySpend,
+    modelDowngradeSavings,
     promptCachingSavings,
     batchSavings,
     smartRoutingSavings,
     meterlineDiscountSavings,
     optimizedMonthlySpend,
     totalMonthlySavings,
+    routingSharePercent,
   }
 }

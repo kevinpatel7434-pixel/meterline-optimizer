@@ -17,7 +17,8 @@ describe('provider model tiers', () => {
 
   it('includes open-weight models hosted by Groq', () => {
     expect(MODEL_TIERS['Groq (Llama)'].map(({ model }) => model)).toContain('Llama 3.3 70B')
-    expect(MODEL_TIERS['Groq (Llama)'].map(({ model }) => model)).toContain('Llama 3.1 8B Instant')
+    expect(MODEL_TIERS['Groq (Llama)'].map(({ model }) => model)).toContain('OpenAI GPT-OSS 120B')
+    expect(MODEL_TIERS['Groq (Llama)'].map(({ model }) => model)).toContain('OpenAI GPT-OSS 20B')
   })
 
   it('retains the Together AI provider as a separate model host', () => {

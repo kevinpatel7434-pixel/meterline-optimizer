@@ -1,4 +1,4 @@
-import mongoose, { Schema, model, models } from 'mongoose';
+import mongoose from 'mongoose';
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -32,7 +32,7 @@ export async function connectDB() {
     }
 }
 
-const ReportSchema = new Schema({
+const ReportSchema = new mongoose.Schema({
     email: { type: String, required: true },
     role: { type: String, default: '' },
     companyName: { type: String, default: '' },
@@ -41,4 +41,19 @@ const ReportSchema = new Schema({
     createdAt: { type: Date, default: Date.now },
 });
 
-export const Report = models.Report || model('Report', ReportSchema);
+export const Report = mongoose.models.Report || mongoose.model('Report', ReportSchema);
+
+const PriceAlertSchema = new mongoose.Schema({
+    email: { type: String, required: true, lowercase: true, trim: true, maxlength: 254 },
+    stack: {
+        type: [{
+            provider: { type: String, required: true },
+            model: { type: String, required: true },
+        }],
+        required: true,
+    },
+    createdAt: { type: Date, default: Date.now },
+});
+
+export const PriceAlert =
+    mongoose.models.PriceAlert || mongoose.model('PriceAlert', PriceAlertSchema);

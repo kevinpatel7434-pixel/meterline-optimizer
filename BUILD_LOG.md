@@ -58,3 +58,29 @@
 - `npm run lint`: passed.
 - `npm run build`: passed.
 - Serverless AI API TypeScript check: passed.
+
+## Pricing & Results - 2026-12-13
+
+### Completed
+
+- Reconciled the model catalog with official public token rates, cache rates, and batch rates;
+  models without public rates are excluded from calculations instead of receiving estimates.
+- Reworked cost calculations into an ordered, additive pipeline: quality-eligible model choice,
+  caching, eligible batch treatment, assumed 30% easy-traffic routing, then one flat Meterline
+  20% discount.
+- Added task-specific quality bands and a results view with monthly/annual totals, line
+  recommendations, three priced quality-eligible alternatives, sourced prices, and a per-lever
+  contribution chart.
+- Added a price-drop-interest signup that stores only an email and model stack. The UI states
+  that automated monitoring and email alerts are not live yet.
+- Added Vite development middleware for the serverless workload and price-alert routes, so local
+  AI intake returns its configured/manual-fallback message instead of a connection failure.
+
+### Verification
+
+- `npm test`: 35 tests passed.
+- `npm run lint`: passed.
+- `npm run build`: passed.
+- Serverless price-alert API type-check: passed.
+- Local Vite API smoke test: workload route returned the expected no-key fallback; price-alert
+  route correctly rejected GET.

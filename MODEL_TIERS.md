@@ -1,78 +1,108 @@
-# Model Tiers
+# Task-Specific Model Tiers
 
-Use these tiers to translate a workload into a default model family. Final selection should be
-revalidated against live quality, latency, context-window, tool-call, and pricing constraints.
+Last reviewed: 2026-12-13
 
-| Provider | Flagship | Mid-tier | Small |
-|---|---|---|---|
-| OpenAI | GPT-6.3 Astra | GPT-6.2 Sol | GPT-6 Luna |
-| Anthropic | Claude Fable 5.2 | Claude Sonnet 5.5 | Claude Haiku 5.5 |
-| Google Gemini | Gemini 4 Carbon | Gemini 4 Neon | Gemini 4 Hydrogen |
-| Mistral | Mistral Large 4 | Ministral 3 (14B) | Ministral 3 (3B) |
-| DeepSeek | DeepSeek-V4-Pro | DeepSeek-V4.1-Flash | DeepSeek-R1-Distill-Llama-8B |
-| Groq / Llama | OpenAI GPT-OSS 120B | Llama 3.3 70B | Llama 3.1 8B Instant |
-| Together AI | Qwen4 Max | GLM-5.3 | Qwen3.5 9B |
+These are screening bands for cost comparison, not claims that one vendor's model is universally
+better. Each workload comparison filters to the selected task's minimum band, then sorts those
+models by estimated monthly list cost. Run a representative evaluation before switching.
 
-Model suggestions were reviewed against provider model catalogs on 2026-12-13. Availability and
-model IDs can change; custom model names remain enterable in the workload form.
+## Placement rule
 
-## Official Model Catalogs
+| Provider model family | Default band | Task-specific adjustment |
+|---|---|---|
+| Provider flagship models | Frontier | Remains Frontier for all six task types |
+| Provider mid-tier models | Balanced | Remains Balanced for all six task types |
+| Provider small models | Budget | For classification/extraction, promoted to Balanced as a task-screening assumption; validate on labeled examples |
 
-- [OpenAI](https://developers.openai.com/api/docs/models)
-- [Anthropic](https://platform.claude.com/docs/en/models/overview)
-- [Google Gemini](https://ai.google.dev/gemini-api/docs/models)
-- [Mistral](https://docs.mistral.ai/models)
-- [DeepSeek](https://api-docs.deepseek.com/quick_start/pricing)
-- [Groq supported models](https://console.groq.com/docs/models)
-- [Together AI serverless models](https://docs.together.ai/docs/serverless/models)
+The app's quality requirement maps to a minimum band: **must stay frontier** → Frontier;
+**good enough is fine** → Balanced or Frontier; **cheapest that works** → any band. A "small" model
+used for 30% assumed easy traffic by smart routing is a separate, explicit quality trade-off, not
+a claim that it meets a Frontier requirement. Routing is disabled for "must stay frontier".
 
-## Tier Selection
+## Task placements and evidence
 
-### Flagship
+Each cell lists the provider models placed in that task band. Provider model documentation is
+linked per placement; the benchmark link at each task heading is the public task-relevant
+evaluation context used when defining the band. These broad bands are deliberately not numerical
+leaderboard cutoffs: benchmarks differ in prompt, language, tool configuration, and model version.
 
-- Use for difficult reasoning, planning, complex code, and high-risk decisions.
-- Prefer when answer quality matters more than latency or token cost.
-- Examples: architecture review, difficult extraction, large-context synthesis.
+### Chat
 
-**Recommended benchmark links**
+Evidence: [LMSYS Chatbot Arena](https://lmarena.ai/) and
+[Artificial Analysis model comparison](https://artificialanalysis.ai/).
 
-- [OpenAI system cards](https://openai.com/index/?content=system-cards)
-- [Anthropic evaluations](https://www.anthropic.com/evaluations)
-- [Gemini model benchmarks](https://deepmind.google/models/gemini/)
-- [Mistral model research](https://mistral.ai/news)
-- [DeepSeek-V3 evaluation repository](https://github.com/deepseek-ai/DeepSeek-V3)
-- [Meta Llama benchmarks](https://huggingface.co/meta-llama)
+| Frontier | Balanced | Budget |
+|---|---|---|
+| [GPT-6.3 Astra][openai]; [Claude Fable 5.2][anthropic]; [Gemini 4 Carbon][gemini]; [Mistral Large 4][mistral]; [DeepSeek V4-Pro][deepseek]; [GPT-OSS 120B on Groq][groq]; [Qwen4 Max on Together][together] | [GPT-6.2 Sol][openai]; [Claude Sonnet 5.5][anthropic]; [Gemini 4 Neon][gemini]; [Ministral 3 14B][mistral]; [DeepSeek V4.1 Flash][deepseek]; [GLM-5.3][together] | [GPT-6 Luna][openai]; [Claude Haiku 5.5][anthropic]; [Gemini 4 Hydrogen][gemini]; [Ministral 3 3B][mistral]; [GPT-OSS 20B on Groq][groq]; [Qwen3.5 9B][together] |
 
-### Mid-tier
+### Classification and extraction
 
-- Use as the default for production chat, normal code generation, and general retrieval work.
-- Prefer when a strong cost/quality balance is needed.
-- Examples: support agents, summaries, structured extraction, standard coding tasks.
+Evidence: [IFEval](https://github.com/google-research/google-research/tree/master/ifeval) and
+[HELM](https://crfm.stanford.edu/helm/). Small-model placements are Balanced for this bounded
+task category; use a labeled sample to check schema validity and class-level quality.
 
-**Recommended benchmark links**
+| Frontier | Balanced | Budget |
+|---|---|---|
+| [GPT-6.3 Astra][openai]; [Claude Fable 5.2][anthropic]; [Gemini 4 Carbon][gemini]; [Mistral Large 4][mistral]; [DeepSeek V4-Pro][deepseek]; [GPT-OSS 120B on Groq][groq]; [Qwen4 Max on Together][together] | [GPT-6.2 Sol][openai]; [Claude Sonnet 5.5][anthropic]; [Gemini 4 Neon][gemini]; [Ministral 3 14B][mistral]; [DeepSeek V4.1 Flash][deepseek]; [GPT-6 Luna][openai]; [Claude Haiku 5.5][anthropic]; [Gemini 4 Hydrogen][gemini]; [Ministral 3 3B][mistral]; [GPT-OSS 20B on Groq][groq]; [Qwen3.5 9B][together] | No separate Budget band in the app's classification screen; small models are screened as Balanced. |
 
-- [Artificial Analysis model comparison](https://artificialanalysis.ai/)
-- [LMSYS Chatbot Arena](https://lmarena.ai/)
-- [Open LLM Leaderboard](https://huggingface.co/spaces/open-llm-leaderboard/open_llm_leaderboard)
-- [LiveCodeBench](https://livecodebench.github.io/)
-- [MMLU](https://github.com/hendrycks/test)
+### Summarization
 
-### Small
+Evidence: [LongBench](https://github.com/THUDM/LongBench) and
+[SummEval](https://github.com/Yale-LILY/SummEval). Long-context rates and context-window limits
+must be checked separately from these quality bands.
 
-- Use for high-volume, low-complexity tasks and deterministic transformations.
-- Prefer for classification, routing, rewriting, and simple data extraction.
-- Examples: intent detection, moderation, tags, templated summaries.
+| Frontier | Balanced | Budget |
+|---|---|---|
+| [GPT-6.3 Astra][openai]; [Claude Fable 5.2][anthropic]; [Gemini 4 Carbon][gemini]; [Mistral Large 4][mistral]; [DeepSeek V4-Pro][deepseek]; [GPT-OSS 120B on Groq][groq]; [Qwen4 Max on Together][together] | [GPT-6.2 Sol][openai]; [Claude Sonnet 5.5][anthropic]; [Gemini 4 Neon][gemini]; [Ministral 3 14B][mistral]; [DeepSeek V4.1 Flash][deepseek]; [GLM-5.3][together] | [GPT-6 Luna][openai]; [Claude Haiku 5.5][anthropic]; [Gemini 4 Hydrogen][gemini]; [Ministral 3 3B][mistral]; [GPT-OSS 20B on Groq][groq]; [Qwen3.5 9B][together] |
 
-**Recommended benchmark links**
+### Code generation
 
-- [IFEval](https://github.com/google-research/google-research/tree/master/ifeval)
-- [Chatbot Arena](https://lmarena.ai/)
-- [Open LLM Leaderboard](https://huggingface.co/spaces/open-llm-leaderboard/open_llm_leaderboard)
-- [Groq model documentation](https://console.groq.com/docs/models)
+Evidence: [SWE-bench Verified](https://www.swebench.com/) and
+[LiveCodeBench](https://livecodebench.github.io/). These benchmarks test different coding
+capabilities; the app's bands do not predict success on a particular repository or toolchain.
 
-## Routing Rule of Thumb
+| Frontier | Balanced | Budget |
+|---|---|---|
+| [GPT-6.3 Astra][openai]; [Claude Fable 5.2][anthropic]; [Gemini 4 Carbon][gemini]; [Mistral Large 4][mistral]; [DeepSeek V4-Pro][deepseek]; [GPT-OSS 120B on Groq][groq]; [Qwen4 Max on Together][together] | [GPT-6.2 Sol][openai]; [Claude Sonnet 5.5][anthropic]; [Gemini 4 Neon][gemini]; [Ministral 3 14B][mistral]; [DeepSeek V4.1 Flash][deepseek]; [GLM-5.3][together] | [GPT-6 Luna][openai]; [Claude Haiku 5.5][anthropic]; [Gemini 4 Hydrogen][gemini]; [Ministral 3 3B][mistral]; [GPT-OSS 20B on Groq][groq]; [Qwen3.5 9B][together] |
 
-1. Start with the small tier for bounded tasks.
-2. Escalate to mid-tier when validation or quality checks fail.
-3. Use flagship only for work that requires the highest reasoning or context reliability.
-4. Include provider-specific context-window and tool limits in the final comparison.
+### RAG / question answering
+
+Evidence: [RAGBench](https://github.com/angelotc/ragbench) and
+[RGB](https://github.com/chen700564/RGB). Retrieval quality also depends on the retriever,
+chunking, context construction, and citation checks; those are outside this model-only estimate.
+
+| Frontier | Balanced | Budget |
+|---|---|---|
+| [GPT-6.3 Astra][openai]; [Claude Fable 5.2][anthropic]; [Gemini 4 Carbon][gemini]; [Mistral Large 4][mistral]; [DeepSeek V4-Pro][deepseek]; [GPT-OSS 120B on Groq][groq]; [Qwen4 Max on Together][together] | [GPT-6.2 Sol][openai]; [Claude Sonnet 5.5][anthropic]; [Gemini 4 Neon][gemini]; [Ministral 3 14B][mistral]; [DeepSeek V4.1 Flash][deepseek]; [GLM-5.3][together] | [GPT-6 Luna][openai]; [Claude Haiku 5.5][anthropic]; [Gemini 4 Hydrogen][gemini]; [Ministral 3 3B][mistral]; [GPT-OSS 20B on Groq][groq]; [Qwen3.5 9B][together] |
+
+### Agentic / multi-step
+
+Evidence: [GAIA](https://huggingface.co/gaia-benchmark) and
+[Berkeley Function-Calling Leaderboard](https://gorilla.cs.berkeley.edu/leaderboard.html).
+Tool-use support and API semantics are provider-specific; verify required tools and retry behavior.
+
+| Frontier | Balanced | Budget |
+|---|---|---|
+| [GPT-6.3 Astra][openai]; [Claude Fable 5.2][anthropic]; [Gemini 4 Carbon][gemini]; [Mistral Large 4][mistral]; [DeepSeek V4-Pro][deepseek]; [GPT-OSS 120B on Groq][groq]; [Qwen4 Max on Together][together] | [GPT-6.2 Sol][openai]; [Claude Sonnet 5.5][anthropic]; [Gemini 4 Neon][gemini]; [Ministral 3 14B][mistral]; [DeepSeek V4.1 Flash][deepseek]; [GLM-5.3][together] | [GPT-6 Luna][openai]; [Claude Haiku 5.5][anthropic]; [Gemini 4 Hydrogen][gemini]; [Ministral 3 3B][mistral]; [GPT-OSS 20B on Groq][groq]; [Qwen3.5 9B][together] |
+
+## Public pricing coverage
+
+The calculator only recommends priced models from the [official pricing snapshot](./PRICING_SOURCES.md).
+DeepSeek R1 Distill Llama 8B has no public DeepSeek API token rate. Groq Llama 3.3 70B and
+Llama 3.1 8B are listed as contact-sales/enterprise, not public-priced rates. These models remain
+available as form suggestions, but calculation is blocked until a publicly priced model is
+selected. DeepSeek currently has two public priced API model entries in the snapshot; no third
+price is invented to fill a tier.
+
+## Official model documentation
+
+[OpenAI][openai] · [Anthropic][anthropic] · [Google Gemini][gemini] · [Mistral][mistral] ·
+[DeepSeek][deepseek] · [Groq][groq] · [Together AI][together]
+
+[openai]: https://developers.openai.com/api/docs/models
+[anthropic]: https://platform.claude.com/docs/en/models/overview
+[gemini]: https://ai.google.dev/gemini-api/docs/models
+[mistral]: https://docs.mistral.ai/models
+[deepseek]: https://api-docs.deepseek.com/quick_start/pricing
+[groq]: https://console.groq.com/docs/models
+[together]: https://docs.together.ai/docs/serverless/models

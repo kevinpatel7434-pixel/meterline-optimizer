@@ -13,6 +13,7 @@ export type Provider = (typeof PROVIDERS)[number]
 export type ModelTierOption = {
   tier: 'Flagship' | 'Mid-tier' | 'Small'
   model: string
+  publicPrice?: boolean
 }
 
 export const MODEL_TIERS: Record<Provider, readonly ModelTierOption[]> = {
@@ -39,12 +40,12 @@ export const MODEL_TIERS: Record<Provider, readonly ModelTierOption[]> = {
   DeepSeek: [
     { tier: 'Flagship', model: 'DeepSeek-V4-Pro' },
     { tier: 'Mid-tier', model: 'DeepSeek-V4.1-Flash' },
-    { tier: 'Small', model: 'DeepSeek-R1-Distill-Llama-8B' },
+    { tier: 'Small', model: 'DeepSeek-R1-Distill-Llama-8B', publicPrice: false },
   ],
   'Groq (Llama)': [
     { tier: 'Flagship', model: 'OpenAI GPT-OSS 120B' },
-    { tier: 'Mid-tier', model: 'Llama 3.3 70B' },
-    { tier: 'Small', model: 'Llama 3.1 8B Instant' },
+    { tier: 'Mid-tier', model: 'Llama 3.3 70B', publicPrice: false },
+    { tier: 'Small', model: 'OpenAI GPT-OSS 20B' },
   ],
   'Together AI': [
     { tier: 'Flagship', model: 'Qwen4 Max' },

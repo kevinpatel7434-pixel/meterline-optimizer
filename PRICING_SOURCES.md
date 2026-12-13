@@ -2,66 +2,125 @@
 
 Last reviewed: 2026-12-13
 
-> Prices below are a conservative public API reference snapshot and are in USD per million tokens unless
-> marked otherwise. Regional pricing, volume agreements, cached tokens, batch/flex modes, and provider
-> changes can alter the billed amount. Always confirm live rates with the official source before deployment.
+All amounts are USD per million tokens (MTok). These are public standard API list rates used by
+the deterministic calculator, not a quote. Check the linked live provider pages before making a
+production decision; regions, service tiers, context length, account agreements, and provider
+changes can affect the final bill.
 
-## OpenAI
+## Prices used by the calculator
 
-| Tier | Model | Input | Cached input | Output | Official source |
-|---|---|---:|---:|---:|---|
-| Flagship | GPT-4.1 | $2.00 | $0.50 | $8.00 | [OpenAI API pricing](https://platform.openai.com/docs/pricing) |
-| Mid-tier | GPT-4.1 mini | $0.40 | $0.10 | $1.60 | [OpenAI API pricing](https://platform.openai.com/docs/pricing) |
-| Small | GPT-4.1 nano | $0.10 | $0.025 | $0.40 | [OpenAI API pricing](https://platform.openai.com/docs/pricing) |
+### OpenAI
 
-**Benchmark links:** [OpenAI evaluations](https://github.com/openai/evals), [OpenAI Evals and leaderboard](https://evals.openai.com/), [OpenAI model system cards](https://openai.com/index/?content=system-cards)
+| Model | Input | Cached read | 30-minute cache write | Output | Batch input / output | Batch cached read / write |
+|---|---:|---:|---:|---:|---:|---:|
+| GPT-6.3 Astra | $8.00 | $0.40 | $10.00 | $40.00 | $4.00 / $20.00 | $0.20 / $5.00 |
+| GPT-6.2 Sol | $2.00 | $0.10 | $2.50 | $10.00 | $1.00 / $5.00 | $0.05 / $1.25 |
+| GPT-6 Luna | $0.10 | $0.01 | $0.125 | $0.50 | $0.05 / $0.25 | $0.005 / $0.0625 |
 
-## Anthropic
+Source: [OpenAI API pricing](https://developers.openai.com/api/docs/pricing). Rates are the
+standard short-context list rates; the calculator blocks input averages above 272,000 tokens
+instead of extrapolating long-context pricing. It applies the page's explicit batch and
+cache-write rates.
 
-| Tier | Model | Input | Cache write | Cache hit | Output | Official source |
-|---|---|---:|---:|---:|---:|---|
-| Flagship | Claude Opus 4.1 | $15.00 | $18.75 | $1.50 | $75.00 | [Anthropic model pricing](https://platform.claude.com/docs/en/about-claude/pricing) |
-| Mid-tier | Claude Sonnet 4.5 | $3.00 | $3.75 | $0.30 | $15.00 | [Anthropic model pricing](https://platform.claude.com/docs/en/about-claude/pricing) |
-| Small | Claude Haiku 4.5 | $1.00 | $1.25 | $0.10 | $5.00 | [Anthropic model pricing](https://platform.claude.com/docs/en/about-claude/pricing) |
+### Anthropic
 
-**Benchmark links:** [Anthropic evaluations](https://www.anthropic.com/evaluations), [Claude model and system cards](https://www.anthropic.com/research), [Anthropic model deprecations](https://platform.claude.com/docs/en/about-claude/model-deprecations)
+| Model | Input | 5-minute cache write | Cache read | Output | Batch input / output | Batch cached read / write |
+|---|---:|---:|---:|---:|---:|---:|
+| Claude Fable 5.2 | $8.00 | $10.00 | $0.20 | $40.00 | $4.00 / $20.00 | $0.10 / $5.00 |
+| Claude Sonnet 5.5 | $2.00 | $2.50 | $0.10 | $10.00 | $1.00 / $5.00 | $0.05 / $1.25 |
+| Claude Haiku 5.5 | $0.10 | $0.125 | $0.01 | $0.50 | $0.05 / $0.25 | $0.005 / $0.0625 |
 
-## Google Gemini
+Sources: [Anthropic model pricing](https://platform.claude.com/docs/en/about-claude/pricing),
+[prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching), and
+[batch processing](https://platform.claude.com/docs/en/build-with-claude/batch-processing).
+Anthropic states that batch pricing is 50% of standard rates and cache modifiers stack with
+batch. Haiku's listed prices apply to prompts up to 100,000 tokens; its higher long-context rates
+are not modeled; calculations are blocked above the listed-rate limits (200,000 tokens for Fable
+and Sonnet, 100,000 for Haiku).
 
-| Tier | Model | Input | Cached input | Output | Official source |
-|---|---|---:|---:|---:|---|
-| Flagship | Gemini 2.5 Pro | $1.25 (<=200K); $2.50 (>200K) | $0.31 / $0.625 | $10.00 (<=200K); $15.00 (>200K) | [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing) |
-| Mid-tier | Gemini 2.5 Flash | $0.30 | $0.03 | $2.50 | [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing) |
-| Small | Gemini 2.5 Flash-Lite | $0.10 | $0.01 | $0.40 | [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing) |
+### Google Gemini
 
-**Benchmark links:** [Gemini model page](https://deepmind.google/models/gemini/), [Gemini API model documentation](https://ai.google.dev/gemini-api/docs/models), [Google model evaluations](https://deepmind.google/discover/official-evaluations/)
+| Model | Input | Cached read | Output | Batch input / output | Batch cached read |
+|---|---:|---:|---:|---:|---:|
+| Gemini 4 Carbon | $4.00 | $0.20 | $20.00 | $2.00 / $10.00 | $0.10 |
+| Gemini 4 Neon | $3.00 | $0.15 | $15.00 | $1.50 / $7.50 | $0.075 |
+| Gemini 4 Hydrogen | $1.50 | $0.075 | $7.50 | $0.75 / $3.75 | $0.0375 |
 
-## Mistral
+Sources: [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing) and
+[context caching](https://aistudio.google.com/docs/caching). The cache read discount applies to
+Gemini 4's supported cache floor (4,096 tokens); cache writes have no surcharge as of this
+review date. The calculator estimates a best-effort 24-hour cache window; Google does not
+guarantee implicit cache retention or hits. Its documented January 12, 2027 cache-write change
+is future-dated relative to this snapshot and is not included.
 
-| Tier | Model | Input | Output | Official source |
-|---|---|---:|---:|---|
-| Flagship | Mistral Large 2 | $2.00 | $6.00 | [Mistral pricing](https://mistral.ai/pricing) |
-| Mid-tier | Mistral Medium 3.1 | $0.40 | $2.00 | [Mistral pricing](https://mistral.ai/pricing) |
-| Small | Mistral Small 3.1 | $0.10 | $0.30 | [Mistral pricing](https://mistral.ai/pricing) |
+### Mistral
 
-**Benchmark links:** [Mistral research](https://mistral.ai/news), [Mistral model documentation](https://docs.mistral.ai/getting-started/models/models_overview), [Open LLM Leaderboard](https://huggingface.co/spaces/open-llm-leaderboard/open_llm_leaderboard)
+| Model | Input | Cached read | Output | Batch input / output |
+|---|---:|---:|---:|---:|
+| Mistral Large 4 | $0.70 | $0.07 | $2.10 | $0.35 / $1.05 |
+| Ministral 3 (14B) | $0.20 | $0.02 | $0.20 | $0.10 / $0.10 |
+| Ministral 3 (3B) | $0.10 | $0.01 | $0.10 | $0.05 / $0.05 |
 
-## DeepSeek
+Sources: [Mistral pricing](https://mistral.ai/pricing),
+[prompt caching](https://docs.mistral.ai/inference/conversations/advanced/prompt-caching), and
+[batch processing](https://docs.mistral.ai/inference/batch-processing). Mistral documents a
+50% batch discount and cached input at 10% of standard input unless the model pricing page
+specifies otherwise. Because the documentation does not establish that the discounts stack, the
+calculator compares cache-only and batch-only costs for batch-eligible requests and uses the
+cheaper one.
 
-| Tier | Model | Input (cache miss) | Input (cache hit) | Output | Official source |
-|---|---|---:|---:|---:|---|
-| Flagship | DeepSeek-V3.2 | $0.56 | $0.07 | $1.68 | [DeepSeek models and pricing](https://api-docs.deepseek.com/quick_start/pricing) |
-| Mid-tier | DeepSeek-V3.1 | $0.56 | $0.07 | $1.68 | [DeepSeek models and pricing](https://api-docs.deepseek.com/quick_start/pricing) |
-| Small | DeepSeek-R1-Distill-Llama-8B | $0.14 | $0.014 | $0.28 | [DeepSeek model repository](https://github.com/deepseek-ai/DeepSeek-R1) |
+### DeepSeek
 
-**Benchmark links:** [DeepSeek-R1 evaluation report](https://github.com/deepseek-ai/DeepSeek-R1), [DeepSeek-V3 model and evaluation repository](https://github.com/deepseek-ai/DeepSeek-V3), [DeepSeek official news](https://www.deepseek.com/)
+| Model | Input (cache miss) | Input (cache hit) | Output | Batch discount |
+|---|---:|---:|---:|---|
+| DeepSeek-V4-Pro | $1.32 | $0.044 | $3.96 | Not published |
+| DeepSeek-V4.1-Flash | $0.30 | $0.006 | $1.20 | Not published |
 
-## Groq / Llama
+Sources: [DeepSeek API pricing](https://api-docs.deepseek.com/quick_start/pricing) and
+[context caching](https://api-docs.deepseek.com/guides/kv_cache). The calculator uses peak
+rates; DeepSeek also publishes lower off-peak rates, but those are not a batch API discount and
+are not assumed for requests merely marked as deferrable. The R1 Distill Llama 8B weights do not
+have a public DeepSeek API token rate and are therefore excluded from calculations.
 
-| Tier | Model | Input | Output | Official source |
-|---|---|---:|---:|---|
-| Flagship | Llama 4 Maverick (Groq) | $0.20 | $0.60 | [Groq pricing](https://groq.com/pricing) |
-| Mid-tier | Llama 4 Scout (Groq) | $0.11 | $0.34 | [Groq pricing](https://groq.com/pricing) |
-| Small | Llama 3.1 8B Instant (Groq) | $0.05 | $0.08 | [Groq pricing](https://groq.com/pricing) |
+### Groq (hosted open-weight models)
 
-**Benchmark links:** [Groq model documentation](https://console.groq.com/docs/models), [Meta Llama model cards](https://www.llama.com/models/), [Llama public benchmarks](https://huggingface.co/meta-llama)
+| Model | Input | Output | Cache / batch discount |
+|---|---:|---:|---|
+| OpenAI GPT-OSS 120B | $0.33 | $0.71 | No public modifier used |
+| OpenAI GPT-OSS 20B | $0.17 | $0.36 | No public modifier used |
+
+Source: [Groq pricing](https://groq.com/pricing) and
+[supported models](https://console.groq.com/docs/models). Groq lists Llama 3.3 70B and
+Llama 3.1 8B as contact-sales/enterprise models rather than publishing a token rate; they are
+not priced by this calculator.
+
+### Together AI
+
+| Model | Input | Cached read | Output | Batch discount |
+|---|---:|---:|---:|---|
+| Qwen4 Max | $1.50 | $0.075 | $4.50 | Not published |
+| GLM-5.3 | $1.26 | $0.234 | $3.96 | Not published |
+| Qwen3.5 9B | $0.17 | Not published | $0.25 | Not published |
+
+Sources: [Together AI pricing](https://www.together.ai/pricing) and
+[serverless model catalog](https://docs.together.ai/docs/serverless/models). No unlisted cache
+or batch price is assumed.
+
+## Calculation boundaries
+
+- The calculator supports only models with a public input and output token rate in this snapshot.
+  Custom model names and the DeepSeek/Groq models without public rates remain enterable, but
+  their cost estimate is blocked instead of fabricated.
+- Cache savings require a repeated prefix that meets the provider's cache minimum. Cache hits
+  are estimated using a uniform 30-day request distribution. The engine uses 30 minutes for
+  OpenAI, 5 minutes for Anthropic, up to 24 hours for Gemini 4, and an explicit 60-minute
+  assumption where public provider docs do not specify a TTL. Real hit rates are
+  workload- and provider-dependent.
+- For a batch/cache combination, the engine uses explicit stacked rates only where the provider
+  documents stacking. Otherwise it chooses the cheaper of the two published methods for the
+  batch-eligible share.
+- DeepSeek off-peak rates, long-context surcharges, regional rates, volume discounts, and
+  enterprise contracts are not included. Long-context prices are called out above where
+  documented; estimates outside listed-rate ranges should not be treated as quotes.
+- The Meterline committed-capacity lever is an assignment assumption of a flat 20% off the
+  post-optimization list spend. It is not a provider rate or an existing commercial offer.

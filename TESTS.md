@@ -6,29 +6,35 @@ Run the unit suite from `meterline-optimizer/`:
 npm test
 ```
 
-The Vitest suite has 22 focused tests:
+The Vitest suite currently contains 35 focused tests:
 
-- Cost engine: baseline monthly spend, downgrade, prompt caching, 24-hour batch pricing,
-  smart routing, the flat 20% Meterline discount, disjoint-allocation/no-double-counting,
-  overlapping-allocation rejection, and invalid-price rejection.
+- Cost engine: published input/output pricing, task quality filtering, cache minimums and rates,
+  batch pricing, cache/batch stacking rules, sequential savings without double-counting, routing,
+  the flat 20% discount, and invalid input handling.
+- Workload analysis: cheapest eligible model selection, task-specific small-model bands,
+  frontier routing guard, unpublished-price rejection, and invalid share rejection.
 - Workload JSON schema: valid input/default values, invalid provider/percentage rejection, and
   acceptance of every supported task, quality category, and inferred-field marker.
-- Model catalog: all providers have three tier suggestions and Groq includes hosted open-weight
-  Llama options, with Together AI represented as a separate provider.
-- Browser intake response validation: valid extraction output and invalid ranges/markers.
-- Plain-English API flow: missing-key fallback, validated JSON success, malformed output, and timeout.
+- Model catalog: all providers have flagship/mid/small suggestions and hosted open-weight
+  suggestions remain available.
+- Browser intake response validation and mocked plain-English API fallback/success/error paths.
+- Price-drop interest API validation, normalized email persistence, and method handling.
 
 ## Cost model assumptions
 
-- Token prices are USD per million input/output tokens.
-- Workload treatments have request-share percentages. Downgrade, caching, batch, and smart
-  routing shares are mutually exclusive and must total no more than 100%; the remainder stays
-  on the original model. This keeps the individual savings additive rather than counting the
-  same requests twice.
-- Caching applies only to the selected share's specified percentage of input tokens. Supply the
-  provider's cached-input rate as an explicit price.
-- Batch pricing is supplied explicitly for the 24-hour eligible share; the engine does not assume
-  all providers or models use the same batch discount.
-- Smart routing keeps the non-fallback fraction on the current model and sends the selected
-  fallback fraction to the supplied cheaper model pricing.
-- The Meterline discount is applied once to the remaining spend, after the above savings.
+- Prices are USD per million tokens from the official links in `PRICING_SOURCES.md`.
+- The recommended model is the least expensive publicly priced model in the task-specific
+  quality floor. Model selection is the first cost stage; caching is calculated against that
+  selected model, never the model being replaced.
+- Cacheable prefix tokens must meet the provider minimum. Expected cache writes use an
+  approximate 30-day uniform request distribution and published cache rates/TTL assumptions.
+- Batch pricing is applied only where a public rate exists. Cache and batch are combined only
+  when provider documentation specifies that they stack; otherwise the calculator picks the
+  cheaper supported treatment for that eligible share.
+- Smart routing assumes 30% of requests are easy enough for a small model, and is omitted when
+  the quality requirement is "must stay frontier". This assumption needs workload-specific
+  evaluation before deployment.
+- The Meterline offer is modeled as a flat 20% discount on the remaining list spend, applied
+  once. It is an assignment assumption, not a live contract quote.
+- Models without public token rates, and input sizes outside a model's listed-rate range, are
+  not estimated.
