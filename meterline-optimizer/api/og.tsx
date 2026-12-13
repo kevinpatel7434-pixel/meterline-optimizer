@@ -1,9 +1,7 @@
 import { ImageResponse } from '@vercel/og';
 
-export const config = { runtime: 'edge' };
-
-export default async function handler(req: Request) {
-    const { searchParams } = new URL(req.url);
+export async function GET(request: Request) {
+    const { searchParams } = new URL(request.url);
     const savings = searchParams.get('savings') || '$1,250';
     const pct = searchParams.get('pct') || '42%';
 
