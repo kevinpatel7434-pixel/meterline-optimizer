@@ -70,6 +70,90 @@
   line-height: 1.65;
 }
 
+.intake-section {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 42px;
+  padding: 23px 24px;
+  border: 1px solid #e4e9e6;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.intake-section h2 {
+  margin: 0 0 6px;
+  color: #102a2a;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.45px;
+}
+
+.intake-section p {
+  margin: 0;
+  color: #75817e;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.intake-section .eyebrow {
+  margin-bottom: 8px;
+  color: #64831b;
+  font-size: 11px;
+}
+
+.intake-field {
+  display: grid;
+  gap: 7px;
+  color: #52615e;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.intake-field textarea {
+  width: 100%;
+  min-height: 100px;
+  resize: vertical;
+  padding: 11px;
+  border: 1px solid #dfe5e2;
+  border-radius: 6px;
+  outline: none;
+  background: #fff;
+  color: #203431;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 450;
+  line-height: 1.5;
+}
+
+.intake-field textarea::placeholder {
+  color: #a4aeaa;
+}
+
+.intake-field textarea:focus {
+  border-color: #839f38;
+  box-shadow: 0 0 0 3px rgb(167 203 71 / 18%);
+}
+
+.intake-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.intake-actions > span {
+  color: #87918e;
+  font-size: 11px;
+}
+
+.intake-actions .add-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.intake-status {
+  min-height: 20px;
+}
+
 .section-heading {
   display: flex;
   align-items: center;
@@ -231,6 +315,14 @@
   font-weight: 500;
 }
 
+.field .inferred-marker {
+  display: inline-block;
+  margin-left: 6px;
+  color: #687f26;
+  font-size: 10px;
+  font-weight: 700;
+}
+
 .field input,
 .field select {
   width: 100%;
@@ -307,6 +399,10 @@
   .section-heading {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .intake-section {
+    padding: 19px;
   }
 
   .workload-card {

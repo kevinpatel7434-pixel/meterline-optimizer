@@ -5,12 +5,26 @@ revalidated against live quality, latency, context-window, tool-call, and pricin
 
 | Provider | Flagship | Mid-tier | Small |
 |---|---|---|---|
-| OpenAI | GPT-4.1 | GPT-4.1 mini | GPT-4.1 nano |
-| Anthropic | Claude Opus 4.1 | Claude Sonnet 4.5 | Claude Haiku 4.5 |
-| Google Gemini | Gemini 2.5 Pro | Gemini 2.5 Flash | Gemini 2.5 Flash-Lite |
-| Mistral | Mistral Large 2 | Mistral Medium 3.1 | Mistral Small 3.1 |
-| DeepSeek | DeepSeek-V3.2 | DeepSeek-V3.1 | DeepSeek-R1-Distill-Llama-8B |
-| Groq / Llama | Llama 4 Maverick | Llama 4 Scout | Llama 3.1 8B Instant |
+| OpenAI | GPT-6.3 Astra | GPT-6.2 Sol | GPT-6 Luna |
+| Anthropic | Claude Fable 5.2 | Claude Sonnet 5.5 | Claude Haiku 5.5 |
+| Google Gemini | Gemini 4 Carbon | Gemini 4 Neon | Gemini 4 Hydrogen |
+| Mistral | Mistral Large 4 | Ministral 3 (14B) | Ministral 3 (3B) |
+| DeepSeek | DeepSeek-V4-Pro | DeepSeek-V4.1-Flash | DeepSeek-R1-Distill-Llama-8B |
+| Groq / Llama | OpenAI GPT-OSS 120B | Llama 3.3 70B | Llama 3.1 8B Instant |
+| Together AI | Qwen4 Max | GLM-5.3 | Qwen3.5 9B |
+
+Model suggestions were reviewed against provider model catalogs on 2026-12-13. Availability and
+model IDs can change; custom model names remain enterable in the workload form.
+
+## Official Model Catalogs
+
+- [OpenAI](https://developers.openai.com/api/docs/models)
+- [Anthropic](https://platform.claude.com/docs/en/models/overview)
+- [Google Gemini](https://ai.google.dev/gemini-api/docs/models)
+- [Mistral](https://docs.mistral.ai/models)
+- [DeepSeek](https://api-docs.deepseek.com/quick_start/pricing)
+- [Groq supported models](https://console.groq.com/docs/models)
+- [Together AI serverless models](https://docs.together.ai/docs/serverless/models)
 
 ## Tier Selection
 
