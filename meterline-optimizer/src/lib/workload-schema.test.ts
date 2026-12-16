@@ -29,6 +29,18 @@ describe('workload JSON schema', () => {
     expect(WorkloadSchema.safeParse({ workloads: [invalidPercentage] }).success).toBe(false)
   })
 
+  it('rejects fractional request and token counts', () => {
+    const invalidCounts = [
+      { ...validWorkload, requestsPerMonth: 1.5 },
+      { ...validWorkload, avgInputTokens: 0.5 },
+      { ...validWorkload, avgOutputTokens: 0.5 },
+    ]
+
+    expect(
+      invalidCounts.every((workload) => !WorkloadSchema.safeParse({ workloads: [workload] }).success),
+    ).toBe(true)
+  })
+
   it('accepts all required task and quality categories', () => {
     const taskTypes = [
       'chat',
