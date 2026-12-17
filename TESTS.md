@@ -1,40 +1,66 @@
-# Cost Engine and Schema Tests
+# Automated Tests
 
-Run the unit suite from `meterline-optimizer/`:
+Run all tests from `meterline-optimizer/` with `npm test`. The current Vitest suite has **39 tests
+across 8 files**.
+
+| File | Test | Coverage |
+|---|---|---|
+| `src/lib/cost-engine.test.ts` | Calculates current input and output spend from per-million-token prices | Baseline arithmetic. |
+| `src/lib/cost-engine.test.ts` | Chooses eligible models using task-specific quality tiers | Quality filtering. |
+| `src/lib/cost-engine.test.ts` | Applies cache read and write rates only to the repeated prefix | Cache math scope. |
+| `src/lib/cost-engine.test.ts` | Does not apply caching below the model minimum-prefix length | Cache minimum. |
+| `src/lib/cost-engine.test.ts` | Does not enable caching when cache writes cost more than they save | Uneconomic cache guard. |
+| `src/lib/cost-engine.test.ts` | Uses the published batch rate when caching is unavailable | Batch pricing. |
+| `src/lib/cost-engine.test.ts` | Does not stack cache and batch discounts where the provider does not document stacking | Provider stacking rule. |
+| `src/lib/cost-engine.test.ts` | Does not report negative batch savings when cache windows are split | Cache-window edge case. |
+| `src/lib/cost-engine.test.ts` | Applies cache and batch pricing to the recommended model, not the replaced model | Correct model for levers. |
+| `src/lib/cost-engine.test.ts` | Applies the Meterline discount once after all other levers | Final discount order. |
+| `src/lib/cost-engine.test.ts` | Proves sequential lever savings do not double-count | Cross-check of additive deltas against total baseline-to-optimized savings. |
+| `src/lib/cost-engine.test.ts` | Routes an assumed 30% share only when it reduces post-cache and post-batch cost | Routing guard and savings. |
+| `src/lib/cost-engine.test.ts` | Rejects invalid percentages and negative usage | Input validation. |
+| `src/lib/workload-analysis.test.ts` | Recommends the cheapest published model meeting the selected task-quality floor | Recommendation selection. |
+| `src/lib/workload-analysis.test.ts` | Keeps task-specific small-model quality bands in the comparison options | Task-specific tier handling. |
+| `src/lib/workload-analysis.test.ts` | Does not route traffic when the requirement must stay frontier | Frontier routing guard. |
+| `src/lib/workload-analysis.test.ts` | Blocks unsupported models instead of inventing a current token price | Missing-price safety. |
+| `src/lib/workload-analysis.test.ts` | Blocks input sizes above a model's listed-rate context range | Price-range boundary. |
+| `src/lib/workload-analysis.test.ts` | Rejects invalid workload percentages before estimating spend | Workload validation. |
+| `src/lib/workload-schema.test.ts` | Accepts a valid workload and supplies default inferred fields | Schema success/default. |
+| `src/lib/workload-schema.test.ts` | Rejects invalid providers and percentages outside the schema bounds | Enum/range validation. |
+| `src/lib/workload-schema.test.ts` | Rejects fractional request and token counts | Integer count contract. |
+| `src/lib/workload-schema.test.ts` | Accepts all required task and quality categories | Supported enum values. |
+| `src/lib/workload-schema.test.ts` | Accepts only known inferred-field markers | Inferred-field enum. |
+| `src/lib/intake-response.test.ts` | Accepts a well-formed workload response | Browser API-response validation. |
+| `src/lib/intake-response.test.ts` | Rejects invalid values and unknown inferred-field names | Browser rejection of malformed model output. |
+| `api/parse-workload.test.ts` | Returns a manual-entry fallback when Gemini is not configured | Missing-key behavior. |
+| `api/parse-workload.test.ts` | Returns schema-validated JSON workloads when extraction succeeds | Mocked model success and server validation. |
+| `api/parse-workload.test.ts` | Falls back if the generated JSON cannot be parsed or validated | LLM output validation failure. |
+| `api/parse-workload.test.ts` | Returns a clear manual-entry fallback when Gemini times out | Timeout handling. |
+| `src/lib/model-tiers.test.ts` | Offers flagship, mid-tier, and small model suggestions for every provider | Catalog coverage. |
+| `src/lib/model-tiers.test.ts` | Includes open-weight models hosted by Groq | Hosted model suggestions. |
+| `src/lib/model-tiers.test.ts` | Retains the Together AI provider as a separate model host | Provider mapping. |
+| `api/price-alert.test.ts` | Rejects invalid signup data before connecting to the database | Validation before I/O. |
+| `api/price-alert.test.ts` | Stores the normalized email and selected model stack | Signup payload persistence. |
+| `api/price-alert.test.ts` | Rejects methods other than POST | HTTP method handling. |
+| `src/lib/currency.test.ts` | Parses supported rates with USD as the base currency | Rate response parsing. |
+| `src/lib/currency.test.ts` | Rejects invalid or incomplete exchange-rate responses | Bad/missing rate handling. |
+| `src/lib/currency.test.ts` | Formats converted amounts using the selected currency | Currency formatting. |
+| **Total** | **39** | |
+
+The most important cost-engine invariant is covered by
+`src/lib/cost-engine.test.ts` — “proves sequential lever savings do not double-count.” It checks
+that reported lever deltas sum consistently with the baseline-to-optimized spend difference.
+
+LLM output validation is covered at two boundaries: `api/parse-workload.test.ts` mocks the model
+and verifies the API rejects invalid JSON/schema output, while `src/lib/intake-response.test.ts`
+ensures the browser independently rejects malformed API payloads.
+
+Useful local checks:
 
 ```sh
 npm test
+npm run lint
+npm run build
 ```
 
-The Vitest suite currently contains 35 focused tests:
-
-- Cost engine: published input/output pricing, task quality filtering, cache minimums and rates,
-  batch pricing, cache/batch stacking rules, sequential savings without double-counting, routing,
-  the flat 20% discount, and invalid input handling.
-- Workload analysis: cheapest eligible model selection, task-specific small-model bands,
-  frontier routing guard, unpublished-price rejection, and invalid share rejection.
-- Workload JSON schema: valid input/default values, invalid provider/percentage rejection, and
-  acceptance of every supported task, quality category, and inferred-field marker.
-- Model catalog: all providers have flagship/mid/small suggestions and hosted open-weight
-  suggestions remain available.
-- Browser intake response validation and mocked plain-English API fallback/success/error paths.
-- Price-drop interest API validation, normalized email persistence, and method handling.
-
-## Cost model assumptions
-
-- Prices are USD per million tokens from the official links in `PRICING_SOURCES.md`.
-- The recommended model is the least expensive publicly priced model in the task-specific
-  quality floor. Model selection is the first cost stage; caching is calculated against that
-  selected model, never the model being replaced.
-- Cacheable prefix tokens must meet the provider minimum. Expected cache writes use an
-  approximate 30-day uniform request distribution and published cache rates/TTL assumptions.
-- Batch pricing is applied only where a public rate exists. Cache and batch are combined only
-  when provider documentation specifies that they stack; otherwise the calculator picks the
-  cheaper supported treatment for that eligible share.
-- Smart routing assumes 30% of requests are easy enough for a small model, and is omitted when
-  the quality requirement is "must stay frontier". This assumption needs workload-specific
-  evaluation before deployment.
-- The Meterline offer is modeled as a flat 20% discount on the remaining list spend, applied
-  once. It is an assignment assumption, not a live contract quote.
-- Models without public token rates, and input sizes outside a model's listed-rate range, are
-  not estimated.
+`npm run build` runs `tsc -b` before the production Vite build. GitHub Actions runs lint, tests,
+and this type-check/build command.

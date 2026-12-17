@@ -1,86 +1,67 @@
 # Build Log
 
-## Day 1 - 2026-12-11
+This log has six daily entries for December 11–16, plus a separate December 17 follow-up. The
+provided date range covers seven calendar dates; the entries follow the explicit six-day request.
+Hours were not provided by the project owner and are deliberately marked unrecorded rather than
+inferred from commit timestamps. Git history currently contains commits on December 12, 13, and
+16 only; no commits have been backdated to satisfy the assignment's five-day history check.
 
-### Completed
+## Day 1 — 2026-12-11
+**Hours worked:** Not recorded; owner confirmation required.
+**Shipped today:** The prior log records repository setup, model pricing references, task tiers, and a CI workflow. The first visible repository commit is dated December 12, so this date's work is not independently verified by Git.
+**Learned:** Commit timestamps alone do not prove hours or uncommitted work.
+**Stuck on:** No dated commit is available to corroborate this entry.
+**Tomorrow:** Add a time entry and retain a daily commit if work continues.
 
-- Initialized the repository documentation for an LLM cost and model-routing optimizer.
-- Added `PRICING_SOURCES.md` with flagship, mid-tier, and small model references for:
-  OpenAI, Anthropic, Google Gemini, Mistral, DeepSeek, and Groq/Llama.
-- Added `MODEL_TIERS.md` with tier definitions, selection guidance, and benchmark links.
-- Added a GitHub Actions CI workflow that installs dependencies, runs lint, and builds the React application.
-- Added a conventional Git commit for the project initialization and pricing documentation.
+## Day 2 — 2026-12-12
+**Hours worked:** Not recorded; owner confirmation required.
+**Shipped today:** Git history records the initial LLM cost optimizer workload-intake project commit.
+**Learned:** The initial checked-in prototype established the project baseline; inspect the commit for exact scope.
+**Stuck on:** The commit message alone does not capture work duration or decisions.
+**Tomorrow:** Add pricing-backed model analysis and verify calculations.
 
-### Verification
+## Day 3 — 2026-12-13
+**Hours worked:** Not recorded; owner confirmation required.
+**Shipped today:** Git history records workload form persistence and structured AI intake, followed by priced workload analysis and savings results. Existing notes describe task-specific quality bands, source-linked rates, sequential levers, and price-drop-interest signup.
+**Learned:** Savings levers need a defined order so each is measured against the previous stage rather than counted on the same baseline.
+**Stuck on:** Provider rates and cache/batch stacking assumptions need explicit source and context limits.
+**Tomorrow:** Validate the full flow and document known limitations.
 
-- CI validates the nested Vite application at `meterline-optimizer/`.
-- Next step: implement live price refresh automation and compare benchmark-quality scores with measured cost.
+## Day 4 — 2026-12-14
+**Hours worked:** Not recorded; whether this was a day off is unknown.
+**Shipped today:** No commit is present for this date in the inspected repository history; no work is claimed here.
+**Learned:** Missing history is not proof that no work occurred.
+**Stuck on:** The project owner did not provide a daily time log.
+**Tomorrow:** Record actual hours and work performed, or mark the day off with its reason.
 
-## Day 2 - 2026-12-12
+## Day 5 — 2026-12-15
+**Hours worked:** Not recorded; whether this was a day off is unknown.
+**Shipped today:** No commit is present for this date in the inspected repository history; no work is claimed here.
+**Learned:** A trustworthy build log should be contemporaneous rather than reconstructed as padded hours.
+**Stuck on:** The project owner did not provide a daily time log.
+**Tomorrow:** Record actual hours and work performed, or mark the day off with its reason.
 
-### Completed
+## Day 6 — 2026-12-16
+**Hours worked:** Not recorded; owner confirmation required.
+**Shipped today:** Commit `20cd796` changed workload usage counts to require integers and added a regression test for fractional request and token counts.
+**Learned:** The AI response JSON schema and the server-side Zod schema should enforce the same numeric constraints.
+**Stuck on:** The commit's automated GitHub Actions run did not pass; see the current CI follow-up below.
+**Tomorrow:** Match CI's package-manager runtime to the lockfile and push a fix so the remote workflow can run again.
 
-- Added a deterministic TypeScript cost engine for monthly baseline spend, downgrade savings,
-  prompt caching, 24-hour batch pricing, smart-routing splits, and a Meterline 20% discount.
-- Made the four model-level optimization shares mutually exclusive to prevent savings from being
-  counted more than once.
-- Added Vitest coverage for the cost engine and extracted the API workload JSON schema for direct
-  validation tests.
-- Documented test execution and calculation assumptions in `TESTS.md`; included tests in CI.
+## Follow-up — 2026-12-17 (outside the six daily entries)
+**Hours worked:** Not recorded; owner confirmation required.
+**Shipped today:** Added USD-based display conversion for USD, INR, EUR, GBP, CAD, and AUD; fixed local Vite loading for `MONGO_URI`; documented the application; captured three screenshots from the deployed site. Local tests, lint, and build pass.
+**Learned:** Vite's `loadEnv` prefix matters: loading only `GEMINI_` variables leaves `MONGO_URI` unavailable to the local API route.
+**Stuck on:** The deployed site has no stable hosted video URL, and no real interview notes or time log were provided.
+**Tomorrow:** Push the lockfile/CI fix and verify GitHub Actions; add actual hours, customer conversations, and a hosted demo-video link before submission.
 
-### Outreach
+## CI follow-up
 
-- Outreach is not automated. Draft personalized messages and contact only opted-in/relevant
-  developers or founders through their chosen channel.
-
-### Verification
-
-- `npm test`: 11 tests passed.
-- `npm run lint`: passed with no warnings.
-- `npm run build`: passed.
-
-## Day 3 - 2026-12-13
-
-### Completed
-
-- Added the multi-line workload form with provider/model suggestions, token counts, task and
-  quality selections, repeated-prefix and 24-hour batch percentages, and localStorage persistence.
-- Added optional plain-English workload extraction through `/api/parse-workload`, with Gemini
-  JSON output, server-side Zod validation, browser response validation, editable results, and
-  per-field inferred-value markers.
-- Kept manual entry available when AI is unconfigured, times out, fails, or returns invalid data.
-- Applied the API route's IP rate limit and daily estimated $5 spend cap; documented the full
-  system and user prompts in `PROMPTS.md`.
-
-### Verification
-
-- `npm test`: 22 tests passed.
-- `npm run lint`: passed.
-- `npm run build`: passed.
-- Serverless AI API TypeScript check: passed.
-
-## Pricing & Results - 2026-12-13
-
-### Completed
-
-- Reconciled the model catalog with official public token rates, cache rates, and batch rates;
-  models without public rates are excluded from calculations instead of receiving estimates.
-- Reworked cost calculations into an ordered, additive pipeline: quality-eligible model choice,
-  caching, eligible batch treatment, assumed 30% easy-traffic routing, then one flat Meterline
-  20% discount.
-- Added task-specific quality bands and a results view with monthly/annual totals, line
-  recommendations, three priced quality-eligible alternatives, sourced prices, and a per-lever
-  contribution chart.
-- Added a price-drop-interest signup that stores only an email and model stack. The UI states
-  that automated monitoring and email alerts are not live yet.
-- Added Vite development middleware for the serverless workload and price-alert routes, so local
-  AI intake returns its configured/manual-fallback message instead of a connection failure.
-
-### Verification
-
-- `npm test`: 35 tests passed.
-- `npm run lint`: passed.
-- `npm run build`: passed.
-- Serverless price-alert API type-check: passed.
-- Local Vite API smoke test: workload route returned the expected no-key fallback; price-alert
-  route correctly rejected GET.
+The latest remote run inspected on December 17 failed during `npm ci` because `gcp-metadata@7.0.1`
+was missing from the lockfile. It also used Node 20 although the installed Vitest and `@vercel/og`
+packages require Node 22 or newer. The working tree uses Node 26 in CI, which satisfies the
+packages' engine requirements and uses the same npm major as the successful local clean-install
+dry run. A full local `npm ci` was blocked by Windows because an existing native module file was
+in use; the project dependencies were restored with `npm install`, after which tests, lint, and
+build passed. These changes still need to be committed and pushed before a new green GitHub check
+can exist.

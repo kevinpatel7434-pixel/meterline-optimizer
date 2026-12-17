@@ -21,7 +21,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 26
           cache: npm
           cache-dependency-path: meterline-optimizer/package-lock.json
 
@@ -34,5 +34,5 @@ jobs:
       - name: Test
         run: npm test
 
-      - name: Build
+      - name: Type-check and build
         run: npm run build
