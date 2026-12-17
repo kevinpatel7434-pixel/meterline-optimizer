@@ -6,6 +6,10 @@ Meterline is a fictional company; this assignment prototype turns LLM usage assu
 
 **Live application:** [meterline-optimizer.vercel.app](https://meterline-optimizer.vercel.app/)
 
+After calculating, create a public report link to share the recommended models, usage volumes,
+and estimated savings. Contact details and workload labels are not included in the public report.
+Each report also has a generated Open Graph/Twitter preview image.
+
 Screenshots below were captured from the deployed application using a synthetic support-chat
 workload; they contain no customer data.
 
@@ -46,15 +50,16 @@ secrets into source control.
 | Variable | Required for | Notes |
 |---|---|---|
 | `GEMINI_API_KEY` | Optional AI workload extraction | Without it, manual workload entry still works. |
-| `MONGO_URI` | Price-drop-interest signup | MongoDB connection string; the local Vite config loads it for the API route. |
+| `MONGO_URI` | Public report links and price-drop-interest signup | MongoDB connection string; the local Vite config loads it for the API routes. |
+| `NEXT_PUBLIC_SITE_URL` | Optional canonical share links | Set to the deployed site origin when you use a custom domain. Vercel's deployment URL is used otherwise. |
 
-For production, set these in the hosting provider's environment settings. AI intake is optional;
-`MONGO_URI` is required only if users should be able to submit price-drop interest.
+For production, set these in the hosting provider's environment settings. AI intake is optional.
+`MONGO_URI` is required for public report creation and price-drop signup.
 
 ### Deploy to Vercel
 
 1. Import this repository into Vercel and set the project **Root Directory** to `meterline-optimizer`.
-2. Set `GEMINI_API_KEY` and `MONGO_URI` in Vercel's Environment Variables if those features are enabled.
+2. Set `MONGO_URI` for shareable reports and price-drop signup; set `GEMINI_API_KEY` only if AI intake is enabled. Set `NEXT_PUBLIC_SITE_URL` if using a custom domain.
 3. Use the default Vite build (`npm run build`) and deploy.
 4. Verify the deployed workload calculation and price-alert behavior; CI checks are not a substitute for provider credentials or a database smoke test.
 
@@ -64,7 +69,7 @@ For production, set these in the hosting provider's environment settings. AI int
 2. **Curated public-price catalog instead of estimating custom models.** Unknown or out-of-range model prices block a calculation rather than producing a fabricated rate.
 3. **Sequential, non-overlapping optimization levers.** Model choice, caching, batch, routing, and the assumed discount are applied in a defined order so savings are not added against the same baseline twice.
 4. **Optional AI with manual fallback.** Gemini makes intake faster, but missing credentials, timeouts, or invalid output do not prevent manual analysis.
-5. **Browser-local workloads and opt-in signup storage.** Workload drafts are saved in localStorage; price-drop interest stores an email and model stack in MongoDB. Automated monitoring and email alerts are not live.
+5. **Browser-local drafts and privacy-filtered sharing.** Draft workloads stay in localStorage. Creating a public report sends only model and volume inputs; MongoDB stores a recalculated summary without email, company name, or workload labels. Price-drop interest is stored separately; automated monitoring and email alerts are not live.
 
 ## Engineering and product notes
 

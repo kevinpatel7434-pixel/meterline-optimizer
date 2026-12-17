@@ -226,6 +226,9 @@ function App() {
   const [intakeStatus, setIntakeStatus] = useState('')
   const [analysis, setAnalysis] = useState<WorkloadAnalysis[]>([])
   const [calculationStatus, setCalculationStatus] = useState('')
+  const [shareUrl, setShareUrl] = useState('')
+  const [shareStatus, setShareStatus] = useState('')
+  const [isCreatingShare, setIsCreatingShare] = useState(false)
   const [priceAlertEmail, setPriceAlertEmail] = useState('')
   const [priceAlertConsent, setPriceAlertConsent] = useState(false)
   const [priceAlertStatus, setPriceAlertStatus] = useState('')
@@ -273,6 +276,8 @@ function App() {
     })
     setWorkloads(updated)
     setAnalysis([])
+    setShareUrl('')
+    setShareStatus('')
     setCalculationStatus('')
     setSaveStatus(persistWorkloads(updated))
   }
@@ -339,6 +344,9 @@ function App() {
       const existingEntries = workloads.filter(hasWorkloadData)
       const updated = [...existingEntries, ...extracted]
       setWorkloads(updated)
+      setAnalysis([])
+      setShareUrl('')
+      setShareStatus('')
       setSaveStatus(persistWorkloads(updated))
       setIntakeStatus(
         `Added ${extracted.length} workload${extracted.length === 1 ? '' : 's'}. Review the highlighted AI-inferred values and edit them below.`,
@@ -361,6 +369,8 @@ function App() {
     const updated = [...workloads, createWorkload('OpenAI', id)]
     setWorkloads(updated)
     setAnalysis([])
+    setShareUrl('')
+    setShareStatus('')
     setCalculationStatus('')
     setSaveStatus(persistWorkloads(updated))
   }
@@ -369,11 +379,15 @@ function App() {
     const updated = workloads.filter((workload) => workload.id !== id)
     setWorkloads(updated)
     setAnalysis([])
+    setShareUrl('')
+    setShareStatus('')
     setCalculationStatus('')
     setSaveStatus(persistWorkloads(updated))
   }
 
   function calculateResults() {
+    setShareUrl('')
+    setShareStatus('')
     const populatedWorkloads = workloads.filter(hasWorkloadData)
     if (populatedWorkloads.length === 0) {
       setCalculationStatus('Add at least one workload before calculating costs.')
@@ -399,6 +413,77 @@ function App() {
     } catch (error) {
       setAnalysis([])
       setCalculationStatus(getErrorMessage(error))
+    }
+  }
+
+  async function createShareableReport() {
+    if (isCreatingShare || analysis.length === 0) return
+
+    setIsCreatingShare(true)
+    setShareStatus('')
+    try {
+      const reportWorkloads = analysis.map((line) => {
+        const workload = workloads.find((entry) => entry.id === line.workloadId)
+        if (!workload) throw new Error('A workload changed. Recalculate before sharing.')
+
+        return {
+          provider: workload.provider,
+          model: workload.model,
+          requestsPerMonth: Number(workload.requestsPerMonth),
+          inputTokens: Number(workload.inputTokens),
+          outputTokens: Number(workload.outputTokens),
+          taskType: workload.taskType,
+          qualityRequirement: workload.qualityRequirement,
+          cachedPrefixPercent: Number(workload.cachedPrefixPercent),
+          batchPercent: Number(workload.batchPercent),
+        }
+      })
+      const response = await fetch('/api/save-report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ workloads: reportWorkloads }),
+      })
+      const responseBody: unknown = await response.json()
+
+      if (!response.ok) {
+        const apiError =
+          typeof responseBody === 'object' &&
+          responseBody !== null &&
+          'error' in responseBody &&
+          typeof responseBody.error === 'string'
+            ? responseBody.error
+            : 'Could not create a public report.'
+        throw new Error(apiError)
+      }
+
+      if (
+        typeof responseBody !== 'object' ||
+        responseBody === null ||
+        !('id' in responseBody) ||
+        typeof responseBody.id !== 'string' ||
+        !/^[a-f\d]{24}$/i.test(responseBody.id)
+      ) {
+        throw new Error('The report service returned an invalid public link.')
+      }
+
+      setShareUrl(new URL(`/report/${responseBody.id}`, window.location.origin).toString())
+      setShareStatus('Public report ready. It contains model names, usage volumes, and cost estimates only.')
+    } catch (error) {
+      setShareStatus(
+        error instanceof Error ? error.message : 'Could not create a public report. Try again.',
+      )
+    } finally {
+      setIsCreatingShare(false)
+    }
+  }
+
+  async function copyShareUrl() {
+    if (!shareUrl) return
+    try {
+      await window.navigator.clipboard.writeText(shareUrl)
+      setShareStatus('Public report link copied.')
+    } catch {
+      setShareStatus('Copy was blocked by the browser. Select and copy the public report URL.')
     }
   }
 
@@ -471,6 +556,13 @@ function App() {
     { label: 'Meterline discount', value: totals.meterline },
   ]
   const maxLeverValue = Math.max(1, ...leverRows.map(({ value }) => Math.abs(value)))
+  const shareText =
+    totalMonthlySavings >= 0
+      ? `I estimated ${formatCurrencyAmount(totalMonthlySavings, 'USD', 1)} in monthly LLM savings with Meterline.`
+      : `I compared LLM costs with Meterline and found a ${formatCurrencyAmount(Math.abs(totalMonthlySavings), 'USD', 1)} monthly cost impact.`
+  const xShareUrl = new URL('https://twitter.com/intent/tweet')
+  xShareUrl.searchParams.set('text', shareText)
+  if (shareUrl) xShareUrl.searchParams.set('url', shareUrl)
 
   return (
     <main className="app-shell">
@@ -787,14 +879,47 @@ function App() {
                 savings × 12.
               </p>
             </div>
-            <button
-              className="secondary-button"
-              type="button"
-              onClick={() => document.getElementById('workloads-heading')?.scrollIntoView({ behavior: 'smooth' })}
-            >
-              Edit workloads
-            </button>
+            <div className="results-heading-actions">
+              <button
+                className="secondary-button"
+                type="button"
+                onClick={() => document.getElementById('workloads-heading')?.scrollIntoView({ behavior: 'smooth' })}
+              >
+                Edit workloads
+              </button>
+              <button
+                className="add-button"
+                type="button"
+                onClick={createShareableReport}
+                disabled={isCreatingShare || Boolean(shareUrl)}
+              >
+                {isCreatingShare ? 'Creating link…' : shareUrl ? 'Public link created' : 'Create public link'}
+              </button>
+            </div>
           </div>
+
+          {(shareUrl || shareStatus) && (
+            <aside className="share-panel" aria-label="Share your report">
+              <p className="share-privacy">
+                Public reports show model names, usage volumes, and savings. Email, company name,
+                and workload labels are not included.
+              </p>
+              {shareUrl && (
+                <div className="share-link-row">
+                  <a href={shareUrl} target="_blank" rel="noreferrer">{shareUrl}</a>
+                  <div className="share-actions">
+                    <button className="secondary-button" type="button" onClick={copyShareUrl}>
+                      Copy link
+                    </button>
+                    <a className="secondary-button" href={xShareUrl.toString()} target="_blank" rel="noreferrer">
+                      Share on X
+                    </a>
+                  </div>
+                </div>
+              )}
+              <p className="share-status" role="status" aria-live="polite">{shareStatus}</p>
+            </aside>
+          )}
 
           <div className="metric-grid">
             <article className="metric-card">

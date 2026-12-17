@@ -1,40 +1,53 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { Resend } from 'resend';
-import { connectDB, Report } from './_db';
+import type { VercelRequest, VercelResponse } from '@vercel/node'
+import { connectDB, Report } from './_db'
+import {
+  calculatePublicReport,
+  getPublicOrigin,
+  publicReportInputSchema,
+} from './_public-report'
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-    if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
 
-    const { email, role, companyName, workloads, results } = req.body || {};
-    if (!email || !workloads || !results) {
-        return res.status(400).json({ error: 'Email, workloads, and results are required.' });
-    }
+  const parsed = publicReportInputSchema.safeParse(req.body)
+  if (!parsed.success) {
+    return res.status(400).json({ error: 'Provide valid model and usage details for the report.' })
+  }
 
-    try {
-        await connectDB();
-        const saved = await Report.create({ email, role, companyName, workloads, results });
-        const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || `https://${req.headers.host}`;
-        const shareUrl = `${baseUrl}/report/${saved._id}`;
+  let publicReport
+  try {
+    publicReport = calculatePublicReport(parsed.data.workloads)
+  } catch (error) {
+    return res.status(422).json({
+      error: error instanceof Error ? error.message : 'Could not calculate this report.',
+    })
+  }
 
-        // Send email via Resend (non-blocking if key not set yet)
-        if (process.env.RESEND_API_KEY) {
-            const resend = new Resend(process.env.RESEND_API_KEY);
-            await resend.emails.send({
-                from: 'Meterline Optimizer <onboarding@resend.dev>',
-                to: email,
-                subject: `Your LLM Savings Report: Save $${Math.round(results.totalMonthlySavings)}/mo`,
-                html: `
-          <h2>Your LLM Cost Optimization Report</h2>
-          <p>Current Monthly Spend: <strong>$${results.currentMonthlySpend.toFixed(2)}</strong></p>
-          <p>Optimised Monthly Spend: <strong>$${results.optimisedMonthlySpend.toFixed(2)}</strong></p>
-          <p>Projected Annual Savings: <strong>$${results.annualSavings.toFixed(2)}</strong></p>
-          <p><a href="${shareUrl}">View & Share Your Full Report</a></p>
-        `,
-            });
-        }
+  const forwardedHost = req.headers['x-forwarded-host']
+  const host =
+    (typeof forwardedHost === 'string' ? forwardedHost : undefined) ??
+    req.headers.host
+  const forwardedProtocol = req.headers['x-forwarded-proto']
+  const protocol =
+    typeof forwardedProtocol === 'string' ? forwardedProtocol : undefined
+  let publicOrigin: string
+  try {
+    publicOrigin = getPublicOrigin(host, protocol)
+  } catch (error) {
+    console.error('Unable to determine public report origin:', error)
+    return res.status(500).json({ error: 'Public report URL is not configured correctly.' })
+  }
 
-        return res.status(201).json({ id: saved._id, shareUrl });
-    } catch {
-        return res.status(500).json({ error: 'Failed to save report.' });
-    }
+  try {
+    await connectDB()
+    const saved = await Report.create({ publicReport })
+    const id = String(saved._id)
+    const shareUrl = new URL(`/report/${id}`, publicOrigin).toString()
+    return res.status(201).json({ id, shareUrl })
+  } catch (error) {
+    console.error('Unable to create public report:', error)
+    return res.status(503).json({
+      error: 'Public reports are temporarily unavailable. Please try again later.',
+    })
+  }
 }

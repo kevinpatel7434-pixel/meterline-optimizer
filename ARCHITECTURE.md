@@ -14,10 +14,15 @@ flowchart TD
   A --> CAT[Curated pricing catalog\nand task quality tiers]
   CAT --> CE[Deterministic cost engine]
   CE --> R[Results dashboard\nmonthly/annual estimate + alternatives]
+  UI -->|Model and volume inputs only| API3[POST /api/save-report]
+  API3 --> CE
+  API3 -->|PII-free summary| DB2[(MongoDB\npublic report)]
+  DB2 -->|/report/:id HTML| RP[Public report page\nOpen Graph + Twitter metadata]
+  RP -->|Dynamic savings card| OG[/api/og]
   UI -->|USD exchange-rate request| FX[Frankfurter API]
   FX --> UI
   UI -->|Opt-in email + model stack| API2[POST /api/price-alert]
-  API2 --> DB[(MongoDB\nprice-alert interest)]
+  API2 --> DB3[(MongoDB\nprice-alert interest)]
 ```
 
 ## Data flow: description to results
@@ -37,12 +42,17 @@ flowchart TD
 5. The results dashboard remains in the browser. Workload drafts persist in localStorage.
    Currency conversion changes displayed amounts only; the engine's unit of account remains
    USD.
-6. Separately, a user can submit price-drop interest. `/api/price-alert` validates the request
+6. To share a result, the browser sends only provider/model identifiers and numeric workload
+   volumes to `/api/save-report`; it omits email, company name, and workload labels. The API
+   validates those inputs and recomputes the public summary with the deterministic engine before
+   storing it in MongoDB.
+7. `/report/:id` serves a server-rendered, privacy-filtered page so link unfurlers can read
+   Open Graph and Twitter card metadata without running JavaScript. Its `og:image` points to
+   `/api/og`, which dynamically renders the estimated monthly savings. The page shows models,
+   volumes, current and optimized costs, and the annualized estimate.
+8. Separately, a user can submit price-drop interest. `/api/price-alert` validates the request
    and stores the normalized email and model stack in MongoDB. This records interest only; no
    automated price monitoring or alerts are delivered.
-
-The repository also contains `api/save-report.ts`, but the current UI does not call it and the
-local Vite API adapter does not mount it. It is not part of the active report flow.
 
 ## Why this stack
 
@@ -51,8 +61,8 @@ local Vite API adapter does not mount it. It is not part of the active report fl
   of an LLM and do not require a live model call to produce a report.
 - **Gemini structured output + Zod:** AI is constrained to known workload categories, then
   server-validated; browser-side validation provides a second boundary.
-- **MongoDB/Mongoose:** stores the small, optional price-drop signup payload. Workload drafts do
-  not need an account or database round trip.
+- **MongoDB/Mongoose:** stores privacy-filtered public report summaries and separate price-drop
+  signup payloads. Workload drafts do not need an account or database round trip.
 - **Vitest, Oxlint, and GitHub Actions:** fast regression suite, lint, type-check/build. Current CI
   configuration uses Node 26 after the observed Node 20 engine mismatch.
 

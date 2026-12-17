@@ -466,6 +466,63 @@
   gap: 20px;
 }
 
+.results-heading-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.share-panel {
+  display: grid;
+  gap: 10px;
+  padding: 16px 18px;
+  border: 1px solid #dfe8c4;
+  border-radius: 9px;
+  background: #f7faed;
+}
+
+.share-privacy,
+.share-status {
+  margin: 0;
+  color: #64716e;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.share-link-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.share-link-row a {
+  overflow: hidden;
+  color: #29433b;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.share-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.share-actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.share-status:empty {
+  display: none;
+}
+
 .results-heading h2 {
   margin: 0 0 8px;
   color: #102a2a;
@@ -860,6 +917,10 @@
     align-items: flex-start;
     flex-direction: column;
   }
+
+  .results-heading-actions {
+    flex-wrap: wrap;
+  }
 }
 
 @media (max-width: 520px) {
@@ -927,6 +988,25 @@
   .calculate-button,
   .price-alert-form input {
     width: 100%;
+  }
+
+  .results-heading-actions {
+    width: 100%;
+  }
+
+  .results-heading-actions .add-button,
+  .results-heading-actions .secondary-button,
+  .share-actions .secondary-button {
+    width: auto;
+  }
+
+  .share-link-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .share-actions {
+    flex-wrap: wrap;
   }
 
   .lever-chart,

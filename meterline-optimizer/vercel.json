@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/report/:id",
+      "destination": "/api/share-report?id=:id"
+    },
+    {
       "source": "/api/og.tsx",
       "destination": "/api/og"
     }

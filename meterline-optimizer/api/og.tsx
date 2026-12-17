@@ -1,36 +1,50 @@
-import { ImageResponse } from '@vercel/og';
+import { ImageResponse } from '@vercel/og'
 
 export async function GET(request: Request) {
-    const { searchParams } = new URL(request.url);
-    const savings = searchParams.get('savings') || '$1,250';
-    const pct = searchParams.get('pct') || '42%';
+  const { searchParams } = new URL(request.url)
+  const amount = searchParams.get('amount')
+  const mode = searchParams.get('mode')
+  const validAmount =
+    amount !== null &&
+    amount.length <= 32 &&
+    /^\$[\d,]+(?:\.\d{1,2})?$/.test(amount)
 
-    return new ImageResponse(
-        (
-            <div
-                style={{
-                    height: '100%',
-                    width: '100%',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'center',
-                    padding: '60px',
-                    backgroundColor: '#0f172a',
-                    color: '#f8fafc',
-                    fontFamily: 'sans-serif',
-                }}
-            >
-                <div style={{ fontSize: 28, color: '#38bdf8', marginBottom: 16 }}>
-                    METERLINE LLM COST OPTIMIZER
-                </div>
-                <div style={{ fontSize: 64, fontWeight: 800, lineHeight: 1.1 }}>
-                    Save {savings}/month ({pct})
-                </div>
-                <div style={{ fontSize: 30, color: '#94a3b8', marginTop: 24 }}>
-                    Smart routing, prompt caching & batch optimization audit
-                </div>
-            </div>
-        ),
-        { width: 1200, height: 630 }
-    );
+  if (!validAmount || (mode !== 'cost' && mode !== 'savings')) {
+    return Response.json({ error: 'Valid report preview values are required.' }, { status: 400 })
+  }
+
+  return new ImageResponse(
+    (
+      <div
+        style={{
+          height: '100%',
+          width: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
+          padding: '72px',
+          backgroundColor: '#102a2a',
+          color: '#f7f8f6',
+          fontFamily: 'sans-serif',
+        }}
+      >
+        <div style={{ fontSize: 26, color: '#d7f35c', letterSpacing: 4 }}>
+          METERLINE · LLM COST REPORT
+        </div>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 18, marginTop: 32 }}>
+          <div style={{ fontSize: 76, fontWeight: 800, letterSpacing: -3 }}>
+            {mode === 'cost' ? 'Cost impact' : 'Estimated savings'}
+          </div>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 18, marginTop: 4 }}>
+          <div style={{ fontSize: 90, fontWeight: 800, letterSpacing: -4 }}>{amount}</div>
+          <div style={{ fontSize: 34, color: '#b8c5bd' }}>/ month</div>
+        </div>
+        <div style={{ marginTop: 30, fontSize: 30, color: '#b8c5bd' }}>
+          Monthly estimate at published list prices
+        </div>
+      </div>
+    ),
+    { width: 1200, height: 630 },
+  )
 }

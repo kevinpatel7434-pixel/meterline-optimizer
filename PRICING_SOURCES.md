@@ -24,19 +24,42 @@ cache-write rates.
 
 ### Anthropic
 
-| Model | Input | 5-minute cache write | Cache read | Output | Batch input / output | Batch cached read / write |
-|---|---:|---:|---:|---:|---:|---:|
-| Claude Fable 5.2 | $8.00 | $10.00 | $0.20 | $40.00 | $4.00 / $20.00 | $0.10 / $5.00 |
-| Claude Sonnet 5.5 | $2.00 | $2.50 | $0.10 | $10.00 | $1.00 / $5.00 | $0.05 / $1.25 |
-| Claude Haiku 5.5 | $0.10 | $0.125 | $0.01 | $0.50 | $0.05 / $0.25 | $0.005 / $0.0625 |
+All amounts below are USD per 1M tokens. Checked 2026-12-17 against Anthropic's official
+[model pricing](https://platform.claude.com/docs/en/about-claude/pricing) and
+[prompt-caching pricing](https://platform.claude.com/docs/en/build-with-claude/prompt-caching).
+The engine models 5-minute cache entries.
 
-Sources: [Anthropic model pricing](https://platform.claude.com/docs/en/about-claude/pricing),
-[prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching), and
-[batch processing](https://platform.claude.com/docs/en/build-with-claude/batch-processing).
-Anthropic states that batch pricing is 50% of standard rates and cache modifiers stack with
-batch. Haiku's listed prices apply to prompts up to 100,000 tokens; its higher long-context rates
-are not modeled; calculations are blocked above the listed-rate limits (200,000 tokens for Fable
-and Sonnet, 100,000 for Haiku).
+- Claude Fable 5.2: input $8 / output $40 per 1M tokens —
+  [Anthropic pricing](https://platform.claude.com/docs/en/about-claude/pricing) — checked 2026-12-17.
+- Claude Sonnet 5.5: input $2 / output $10 per 1M tokens —
+  [Anthropic pricing](https://platform.claude.com/docs/en/about-claude/pricing) — checked 2026-12-17.
+- Claude Haiku 5.5 (prompts up to 100,000 tokens): input $0.10 / output $0.50 per 1M tokens —
+  [Anthropic pricing](https://platform.claude.com/docs/en/about-claude/pricing) — checked 2026-12-17.
+- Prompt caching, Claude Fable 5.2 (5-minute TTL): write $10 / read $0.20 per 1M tokens —
+  [Anthropic prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) —
+  checked 2026-12-17.
+- Prompt caching, Claude Sonnet 5.5 (5-minute TTL): write $2.50 / read $0.10 per 1M tokens —
+  [Anthropic prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) —
+  checked 2026-12-17.
+- Prompt caching, Claude Haiku 5.5 (5-minute TTL): write $0.125 / read $0.01 per 1M tokens —
+  [Anthropic prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) —
+  checked 2026-12-17.
+
+The calculator's Anthropic batch prices are:
+
+| Model | Batch input / output | Batch cached read / write |
+|---|---:|---:|
+| Claude Fable 5.2 | $4 / $20 | $0.10 / $5 |
+| Claude Sonnet 5.5 | $1 / $5 | $0.05 / $1.25 |
+| Claude Haiku 5.5 | $0.05 / $0.25 | $0.005 / $0.0625 |
+
+Batch rates are 50% of standard rates; cache modifiers stack with batch. Source:
+[Anthropic batch processing](https://platform.claude.com/docs/en/build-with-claude/batch-processing) —
+checked 2026-12-17. Anthropic also offers 1-hour cache writes ($16, $4, and $0.20 per 1M tokens
+for Fable, Sonnet, and Haiku respectively); that option is not modeled by this engine. Haiku's
+listed rates apply up to 100,000 input tokens; higher long-context rates are not modeled.
+Calculations are blocked above the listed-rate limits (200,000 tokens for Fable and Sonnet,
+100,000 for Haiku).
 
 ### Google Gemini
 

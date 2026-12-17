@@ -6,6 +6,9 @@ import { defineConfig, loadEnv, type Plugin } from 'vite'
 const API_ROUTES = new Map([
   ['/api/parse-workload', '/api/parse-workload.ts'],
   ['/api/price-alert', '/api/price-alert.ts'],
+  ['/api/save-report', '/api/save-report.ts'],
+  ['/api/report', '/api/report.ts'],
+  ['/api/share-report', '/api/share-report.ts'],
 ])
 
 const MAX_LOCAL_API_BODY_BYTES = 16 * 1024
@@ -49,8 +52,12 @@ function localServerlessApi(): Plugin {
     apply: 'serve',
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
-        const path = request.url?.split('?')[0]
-        const modulePath = path ? API_ROUTES.get(path) : undefined
+        const requestUrl = new URL(request.url || '/', `http://${request.headers.host || 'localhost'}`)
+        const path = requestUrl.pathname
+        const publicReportId = path.match(/^\/report\/([a-f\d]{24})$/i)?.[1]
+        const modulePath = publicReportId
+          ? '/api/share-report.ts'
+          : API_ROUTES.get(path)
         if (!modulePath) {
           next()
           return
@@ -61,7 +68,10 @@ function localServerlessApi(): Plugin {
             const body = await readJsonBody(request)
             const requestAdapter = Object.assign(request, {
               body,
-              query: {},
+              query: Object.fromEntries([
+                ...requestUrl.searchParams.entries(),
+                ...(publicReportId ? [['id', publicReportId] as const] : []),
+              ]),
               cookies: {},
             }) as unknown as VercelRequest
             const responseAdapter = Object.assign(response, {
@@ -72,6 +82,10 @@ function localServerlessApi(): Plugin {
               json(payload: unknown) {
                 response.setHeader('Content-Type', 'application/json; charset=utf-8')
                 response.end(JSON.stringify(payload))
+                return response
+              },
+              send(payload: string | Buffer) {
+                response.end(payload)
                 return response
               },
             }) as unknown as VercelResponse
@@ -117,11 +131,15 @@ function localServerlessApi(): Plugin {
 export default defineConfig(({ mode }) => {
   const localEnv = loadEnv(mode, process.cwd(), 'GEMINI_')
   const mongoEnv = loadEnv(mode, process.cwd(), 'MONGO_')
+  const publicSiteEnv = loadEnv(mode, process.cwd(), 'NEXT_PUBLIC_SITE_URL')
   if (!process.env.GEMINI_API_KEY && localEnv.GEMINI_API_KEY) {
     process.env.GEMINI_API_KEY = localEnv.GEMINI_API_KEY
   }
   if (!process.env.MONGO_URI && mongoEnv.MONGO_URI) {
     process.env.MONGO_URI = mongoEnv.MONGO_URI
+  }
+  if (!process.env.NEXT_PUBLIC_SITE_URL && publicSiteEnv.NEXT_PUBLIC_SITE_URL) {
+    process.env.NEXT_PUBLIC_SITE_URL = publicSiteEnv.NEXT_PUBLIC_SITE_URL
   }
 
   return {

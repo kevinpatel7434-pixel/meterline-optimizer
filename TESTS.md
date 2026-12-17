@@ -1,7 +1,7 @@
 # Automated Tests
 
-Run all tests from `meterline-optimizer/` with `npm test`. The current Vitest suite has **39 tests
-across 8 files**.
+Run all tests from `meterline-optimizer/` with `npm test`. The current Vitest suite has **50 tests
+across 12 files**.
 
 | File | Test | Coverage |
 |---|---|---|
@@ -41,10 +41,21 @@ across 8 files**.
 | `api/price-alert.test.ts` | Rejects invalid signup data before connecting to the database | Validation before I/O. |
 | `api/price-alert.test.ts` | Stores the normalized email and selected model stack | Signup payload persistence. |
 | `api/price-alert.test.ts` | Rejects methods other than POST | HTTP method handling. |
+| `api/_public-report.test.ts` | Rejects contact details and workload labels from share payloads | PII exclusion at input validation. |
+| `api/_public-report.test.ts` | Recalculates a PII-free summary from model and volume inputs | Server-derived public report totals. |
+| `api/_public-report.test.ts` | Renders Open Graph and Twitter metadata and escapes model text | Social previews and HTML safety. |
+| `api/_public-report.test.ts` | Builds canonical origin from configured/validated host | Share URL host handling. |
+| `api/save-report.test.ts` | Persists only the computed public summary and returns a unique URL | Share creation and persisted-data privacy. |
+| `api/save-report.test.ts` | Rejects PII and invalid workloads before MongoDB access | Validation before I/O. |
+| `api/save-report.test.ts` | Rejects methods other than POST | HTTP method handling. |
+| `api/share-report.test.ts` | Serves report details with dynamic social metadata and a public OG image URL | Public page rendering. |
+| `api/share-report.test.ts` | Rejects malformed report IDs without querying MongoDB | Report ID validation. |
+| `api/og.test.tsx` | Builds a PNG response using validated savings values and card dimensions | Dynamic OG handler contract. |
+| `api/og.test.tsx` | Rejects invalid preview values | OG query validation. |
 | `src/lib/currency.test.ts` | Parses supported rates with USD as the base currency | Rate response parsing. |
 | `src/lib/currency.test.ts` | Rejects invalid or incomplete exchange-rate responses | Bad/missing rate handling. |
 | `src/lib/currency.test.ts` | Formats converted amounts using the selected currency | Currency formatting. |
-| **Total** | **39** | |
+| **Total** | **50** | |
 
 The most important cost-engine invariant is covered by
 `src/lib/cost-engine.test.ts` — “proves sequential lever savings do not double-count.” It checks

@@ -33,11 +33,12 @@ export async function connectDB() {
 }
 
 const ReportSchema = new mongoose.Schema({
-    email: { type: String, required: true },
-    role: { type: String, default: '' },
-    companyName: { type: String, default: '' },
-    workloads: { type: Array, required: true },
-    results: { type: Object, required: true },
+    email: { type: String, select: false },
+    role: { type: String, select: false },
+    companyName: { type: String, select: false },
+    workloads: { type: Array, select: false },
+    results: { type: Object, select: false },
+    publicReport: { type: Object, required: true },
     createdAt: { type: Date, default: Date.now },
 });
 
