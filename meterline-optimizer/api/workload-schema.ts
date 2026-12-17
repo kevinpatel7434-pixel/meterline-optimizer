@@ -4,7 +4,7 @@ import {
   INFERRED_FIELDS,
   QUALITY_REQUIREMENTS,
   TASK_TYPES,
-} from '../src/lib/workload-options'
+} from '../src/lib/workload-options.js'
 
 export const WorkloadSchema = z.object({
   workloads: z.array(

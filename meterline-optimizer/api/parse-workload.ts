@@ -1,12 +1,12 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { GoogleGenAI } from '@google/genai';
-import { WorkloadSchema } from './workload-schema';
+import { WorkloadSchema } from './workload-schema.js';
 import {
     API_PROVIDERS,
     INFERRED_FIELDS,
     QUALITY_REQUIREMENTS,
     TASK_TYPES,
-} from '../src/lib/workload-options';
+} from '../src/lib/workload-options.js';
 
 const WORKLOAD_SYSTEM_PROMPT = `You are Meterline's workload intake assistant. Convert the user's plain-English description into one workload object per distinct model/task line.
 

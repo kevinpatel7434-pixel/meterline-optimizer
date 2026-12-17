@@ -1,5 +1,5 @@
-import type { CostBreakdown, CostEngineInput } from './cost-engine'
-import { calculateCostBreakdown, calculateMonthlyModelSpend } from './cost-engine'
+import type { CostBreakdown, CostEngineInput } from './cost-engine.js'
+import { calculateCostBreakdown, calculateMonthlyModelSpend } from './cost-engine.js'
 import {
   findPublishedModel,
   getEligibleModels,
@@ -7,9 +7,9 @@ import {
   qualityTierLabel,
   type ModelQualityTier,
   type PublishedModelPricing,
-} from './pricing-catalog'
-import type { Provider } from './model-tiers'
-import type { QualityRequirement, TaskType } from './workload-options'
+} from './pricing-catalog.js'
+import type { Provider } from './model-tiers.js'
+import type { QualityRequirement, TaskType } from './workload-options.js'
 
 export type WorkloadForAnalysis = {
   id: string

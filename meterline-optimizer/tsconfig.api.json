@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.api.tsbuildinfo",
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM"],
+    "types": ["node"],
+    "skipLibCheck": true,
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "jsx": "react-jsx"
+  },
+  "include": ["api/**/*.ts", "api/**/*.tsx", "src/lib/cost-engine.ts", "src/lib/model-tiers.ts", "src/lib/pricing-catalog.ts", "src/lib/workload-analysis.ts", "src/lib/workload-options.ts"],
+  "exclude": ["api/**/*.test.ts", "api/**/*.test.tsx"]
+}

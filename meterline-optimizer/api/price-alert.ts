@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { z } from 'zod'
-import { connectDB, PriceAlert } from './_db'
+import { connectDB, PriceAlert } from './_db.js'
 
 const requestSchema = z.object({
   email: z.string().trim().email().max(254),

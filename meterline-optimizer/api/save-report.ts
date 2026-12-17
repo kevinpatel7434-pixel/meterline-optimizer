@@ -1,10 +1,10 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { connectDB, Report } from './_db'
+import { connectDB, Report } from './_db.js'
 import {
   calculatePublicReport,
   getPublicOrigin,
   publicReportInputSchema,
-} from './_public-report'
+} from './_public-report.js'
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })

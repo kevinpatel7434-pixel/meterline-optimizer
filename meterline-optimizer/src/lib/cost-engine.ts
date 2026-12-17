@@ -1,4 +1,4 @@
-import type { PublishedModelPricing, TokenRates } from './pricing-catalog'
+import type { PublishedModelPricing, TokenRates } from './pricing-catalog.js'
 
 export type CostEngineInput = {
   requestsPerMonth: number

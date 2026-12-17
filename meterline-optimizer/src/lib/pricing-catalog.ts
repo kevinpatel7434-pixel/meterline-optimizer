@@ -1,5 +1,5 @@
-import type { Provider } from './model-tiers'
-import type { TaskType } from './workload-options'
+import type { Provider } from './model-tiers.js'
+import type { TaskType } from './workload-options.js'
 
 export type TokenRates = {
   inputPerMillion: number

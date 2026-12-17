@@ -1,10 +1,10 @@
 import { z } from 'zod'
-import { PROVIDERS } from '../src/lib/model-tiers'
-import { analyzeWorkload, type WorkloadAnalysis } from '../src/lib/workload-analysis'
+import { PROVIDERS } from '../src/lib/model-tiers.js'
+import { analyzeWorkload, type WorkloadAnalysis } from '../src/lib/workload-analysis.js'
 import {
   QUALITY_REQUIREMENTS,
   TASK_TYPES,
-} from '../src/lib/workload-options'
+} from '../src/lib/workload-options.js'
 
 const publicWorkloadInputSchema = z.object({
   provider: z.enum(PROVIDERS),
