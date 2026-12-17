@@ -1,7 +1,15 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { MODEL_TIERS, PROVIDERS, type Provider } from './lib/model-tiers'
 import { isIntakeResponse } from './lib/intake-response'
 import { analyzeWorkload, type WorkloadAnalysis } from './lib/workload-analysis'
+import {
+  CURRENCY_OPTIONS,
+  formatCurrencyAmount,
+  isCurrencyCode,
+  parseUsdExchangeRates,
+  type CurrencyCode,
+  type ExchangeRateSnapshot,
+} from './lib/currency'
 import { qualityTierLabel } from './lib/pricing-catalog'
 import {
   type ApiProvider,
@@ -15,6 +23,8 @@ import './App.css'
 
 const STORAGE_KEY = 'meterline-workloads-v1'
 const MAX_INTAKE_LENGTH = 4000
+const EXCHANGE_RATE_URL =
+  'https://api.frankfurter.dev/v1/latest?base=USD&symbols=INR,EUR,GBP,CAD,AUD'
 
 const TASK_TYPE_LABELS: Record<TaskType, string> = {
   chat: 'Chat',
@@ -201,20 +211,15 @@ function persistWorkloads(workloads: Workload[]): string {
   }
 }
 
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    maximumFractionDigits: 2,
-  }).format(value)
-}
-
 function getErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Unexpected calculation error.'
 }
 
 function App() {
   const [workloads, setWorkloads] = useState<Workload[]>(loadWorkloads)
+  const [currency, setCurrency] = useState<CurrencyCode>('USD')
+  const [exchangeRates, setExchangeRates] = useState<ExchangeRateSnapshot | null>(null)
+  const [exchangeRateError, setExchangeRateError] = useState('')
   const [saveStatus, setSaveStatus] = useState('Changes save automatically in this browser.')
   const [intakeText, setIntakeText] = useState('')
   const [isParsing, setIsParsing] = useState(false)
@@ -225,6 +230,33 @@ function App() {
   const [priceAlertConsent, setPriceAlertConsent] = useState(false)
   const [priceAlertStatus, setPriceAlertStatus] = useState('')
   const [isSubmittingPriceAlert, setIsSubmittingPriceAlert] = useState(false)
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    async function loadExchangeRates() {
+      try {
+        const response = await fetch(EXCHANGE_RATE_URL, { signal: controller.signal })
+        if (!response.ok) throw new Error('Exchange-rate service returned an error.')
+
+        const payload: unknown = await response.json()
+        setExchangeRates(parseUsdExchangeRates(payload))
+      } catch {
+        if (!controller.signal.aborted) {
+          setExchangeRateError(
+            'Could not load exchange rates. Estimates remain in USD; reload to try again.',
+          )
+        }
+      }
+    }
+
+    void loadExchangeRates()
+    return () => controller.abort()
+  }, [])
+
+  function formatCurrency(value: number) {
+    return formatCurrencyAmount(value, currency, exchangeRates?.rates[currency] ?? 1)
+  }
 
   function updateWorkload(id: string, updates: Partial<Omit<Workload, 'id'>>) {
     const editedFields = Object.keys(updates)
@@ -447,7 +479,30 @@ function App() {
           <span className="brand-mark" aria-hidden="true">M</span>
           <span>meterline</span>
         </a>
-        <span className="topbar-label">LLM COST OPTIMIZER</span>
+        <div className="topbar-tools">
+          <span className="topbar-label">LLM COST OPTIMIZER</span>
+          <label className="currency-picker" htmlFor="display-currency">
+            Currency
+            <select
+              id="display-currency"
+              value={currency}
+              disabled={!exchangeRates}
+              onChange={(event) => {
+                if (isCurrencyCode(event.currentTarget.value)) {
+                  setCurrency(event.currentTarget.value)
+                }
+              }}
+            >
+              {CURRENCY_OPTIONS.map(({ code, label }) => (
+                <option key={code} value={code}>{label}</option>
+              ))}
+            </select>
+          </label>
+          <span className="currency-rate-status" role="status">
+            {exchangeRateError ||
+              (exchangeRates ? `Rates as of ${exchangeRates.date}` : 'Loading exchange rates...')}
+          </span>
+        </div>
       </header>
 
       <section className="intro">
@@ -913,7 +968,7 @@ function App() {
                   ? 'Meeting the selected quality bar raises this estimate.'
                   : isAlreadyEfficient
                     ? 'This stack is already efficient at published list rates.'
-                    : 'There is less than $50/month in estimated savings.'}
+                    : `There is less than ${formatCurrency(50)}/month in estimated savings.`}
               </h3>
               <p>
                 Estimated monthly savings are {formatCurrency(totalMonthlySavings)}. You can

@@ -12,6 +12,51 @@
   border-bottom: 1px solid #e8ebee;
 }
 
+.topbar-tools {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 14px;
+}
+
+.topbar-tools .topbar-label {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: end;
+}
+
+.currency-picker {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #52615e;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.currency-picker select {
+  min-height: 34px;
+  padding: 0 8px;
+  border: 1px solid #dfe5e2;
+  border-radius: 6px;
+  background: #fff;
+  color: #203431;
+  font: inherit;
+  font-size: 12px;
+}
+
+.currency-picker select:disabled {
+  color: #87918e;
+}
+
+.currency-rate-status {
+  grid-column: 1;
+  grid-row: 2;
+  justify-self: end;
+  color: #87918e;
+  font-size: 10px;
+}
+
 .brand {
   display: inline-flex;
   align-items: center;
@@ -819,12 +864,36 @@
 
 @media (max-width: 520px) {
   .topbar {
-    height: 64px;
+    min-height: 64px;
+    height: auto;
+    gap: 8px;
+    padding: 8px 0;
   }
 
   .topbar-label {
     font-size: 9px;
     letter-spacing: 1px;
+  }
+
+  .topbar-tools {
+    grid-template-columns: auto;
+    justify-items: end;
+    gap: 4px;
+  }
+
+  .topbar-tools .topbar-label,
+  .currency-rate-status {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .currency-picker {
+    font-size: 11px;
+  }
+
+  .currency-picker select {
+    max-width: 148px;
+    font-size: 10px;
   }
 
   .intro h1 {

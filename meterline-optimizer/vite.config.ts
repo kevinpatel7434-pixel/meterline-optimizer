@@ -116,8 +116,12 @@ function localServerlessApi(): Plugin {
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const localEnv = loadEnv(mode, process.cwd(), 'GEMINI_')
+  const mongoEnv = loadEnv(mode, process.cwd(), 'MONGO_')
   if (!process.env.GEMINI_API_KEY && localEnv.GEMINI_API_KEY) {
     process.env.GEMINI_API_KEY = localEnv.GEMINI_API_KEY
+  }
+  if (!process.env.MONGO_URI && mongoEnv.MONGO_URI) {
+    process.env.MONGO_URI = mongoEnv.MONGO_URI
   }
 
   return {
